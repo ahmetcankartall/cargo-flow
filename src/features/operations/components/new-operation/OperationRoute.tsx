@@ -1,13 +1,158 @@
-import { CalendarDays, MapPin } from 'lucide-react'
+import {
+  CalendarDays,
+  MapPin,
+} from 'lucide-react'
+import {
+  useEffect,
+  useState,
+} from 'react'
 import { useFormContext } from 'react-hook-form'
 
-import type { NewOperationFormData } from './newOperationSchema'
+import type {
+  NewOperationFormData,
+} from './newOperationSchema'
+
+import api from '../../../../lib/api'
+
+interface Location {
+  id: string
+  name: string
+  address: string | null
+  city: string | null
+  district: string | null
+  type: string | null
+}
+
+interface LocationsResponse {
+  success: boolean
+  data: Location[]
+}
 
 export default function OperationRoute() {
   const {
     register,
+    watch,
+    setValue,
     formState: { errors },
   } = useFormContext<NewOperationFormData>()
+
+  const [locations, setLocations] =
+    useState<Location[]>([])
+
+  const [isLocationsLoading, setIsLocationsLoading] =
+    useState(false)
+
+  const [isLocationsError, setIsLocationsError] =
+    useState(false)
+
+  /*
+   * Formdaki seçili lokasyon ID'leri
+   */
+  const selectedStartLocationId =
+    watch('startLocation')
+
+  const selectedEndLocationId =
+    watch('endLocation')
+
+  /*
+   * Lokasyonları API'den çek
+   */
+  useEffect(() => {
+    const fetchLocations = async () => {
+      try {
+        setIsLocationsLoading(true)
+        setIsLocationsError(false)
+
+        const response =
+          await api.get<LocationsResponse>(
+            '/locations',
+          )
+
+        if (response.data.success) {
+          setLocations(
+            response.data.data,
+          )
+        } else {
+          setIsLocationsError(true)
+        }
+      } catch (error) {
+        console.error(
+          'Lokasyonlar alınamadı:',
+          error,
+        )
+
+        setIsLocationsError(true)
+      } finally {
+        setIsLocationsLoading(false)
+      }
+    }
+
+    fetchLocations()
+  }, [])
+
+  /*
+   * EDIT modunda formdaki lokasyon ID'leri,
+   * lokasyon listesi API'den geldikten sonra
+   * tekrar forma uygulanıyor.
+   *
+   * Örnek:
+   *
+   * startLocation = "uuid-123"
+   *
+   * /locations henüz gelmediyse select bunu
+   * gösterecek option'a sahip değil.
+   *
+   * Lokasyonlar geldikten sonra burada
+   * setValue() ile select tekrar senkronize ediliyor.
+   */
+  useEffect(() => {
+    if (!locations.length) {
+      return
+    }
+
+    if (selectedStartLocationId) {
+      const startLocationExists =
+        locations.some(
+          (location) =>
+            location.id ===
+            selectedStartLocationId,
+        )
+
+      if (startLocationExists) {
+        setValue(
+          'startLocation',
+          selectedStartLocationId,
+          {
+            shouldDirty: false,
+          },
+        )
+      }
+    }
+
+    if (selectedEndLocationId) {
+      const endLocationExists =
+        locations.some(
+          (location) =>
+            location.id ===
+            selectedEndLocationId,
+        )
+
+      if (endLocationExists) {
+        setValue(
+          'endLocation',
+          selectedEndLocationId,
+          {
+            shouldDirty: false,
+          },
+        )
+      }
+    }
+  }, [
+    locations,
+    selectedStartLocationId,
+    selectedEndLocationId,
+    setValue,
+  ])
 
   return (
     <section>
@@ -16,14 +161,20 @@ export default function OperationRoute() {
       </h3>
 
       <div className="space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
-        {/* Başlangıç */}
+
+        {/* =====================================================
+            BAŞLANGIÇ
+        ===================================================== */}
+
         <div>
           <h4 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
             Başlangıç
           </h4>
 
           <div className="grid gap-4 md:grid-cols-3">
+
             {/* Tarih */}
+
             <div>
               <label className="mb-2 block text-sm font-medium text-slate-700">
                 Tarih
@@ -54,6 +205,7 @@ export default function OperationRoute() {
             </div>
 
             {/* Saat */}
+
             <div>
               <label className="mb-2 block text-sm font-medium text-slate-700">
                 Saat
@@ -77,39 +229,78 @@ export default function OperationRoute() {
             </div>
 
             {/* Başlangıç Yeri */}
+
             <div>
               <label className="mb-2 block text-sm font-medium text-slate-700">
                 Başlangıç Yeri
               </label>
 
-              <button
-                type="button"
-                className={`flex h-11 w-full items-center gap-2 rounded-xl border bg-white px-3 text-left text-sm transition ${
-                  errors.startLocation
-                    ? 'border-red-300'
-                    : 'border-slate-200 hover:border-slate-300'
-                }`}
-              >
+              <div className="relative">
                 <MapPin
                   size={18}
-                  className="shrink-0 text-slate-400"
+                  className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-slate-400"
                 />
 
-                <span className="truncate text-slate-400">
-                  Yer seç
-                </span>
-              </button>
+                <select
+                  {...register(
+                    'startLocation',
+                  )}
+                  disabled={
+                    isLocationsLoading ||
+                    isLocationsError
+                  }
+                  className={`h-11 w-full appearance-none rounded-xl border bg-white pl-10 pr-3 text-sm outline-none transition ${
+                    errors.startLocation
+                      ? 'border-red-300 focus:border-red-400'
+                      : 'border-slate-200 focus:border-slate-400'
+                  } ${
+                    isLocationsLoading ||
+                    isLocationsError
+                      ? 'cursor-not-allowed bg-slate-100'
+                      : ''
+                  }`}
+                >
+                  <option value="">
+                    {isLocationsLoading
+                      ? 'Lokasyonlar yükleniyor...'
+                      : isLocationsError
+                        ? 'Lokasyonlar alınamadı'
+                        : 'Yer seç'}
+                  </option>
+
+                  {locations.map(
+                    (location) => (
+                      <option
+                        key={location.id}
+                        value={location.id}
+                      >
+                        {location.name}
+                        {location.city
+                          ? ` - ${location.city}`
+                          : ''}
+                      </option>
+                    ),
+                  )}
+                </select>
+              </div>
 
               {errors.startLocation && (
                 <p className="mt-1 text-xs text-red-500">
-                  {errors.startLocation.message}
+                  {
+                    errors
+                      .startLocation
+                      .message
+                  }
                 </p>
               )}
             </div>
           </div>
         </div>
 
-        {/* Durak */}
+        {/* =====================================================
+            DURAK
+        ===================================================== */}
+
         <div>
           <h4 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
             Durak
@@ -123,45 +314,86 @@ export default function OperationRoute() {
           />
         </div>
 
-        {/* Bitiş */}
+        {/* =====================================================
+            BİTİŞ
+        ===================================================== */}
+
         <div>
           <h4 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
             Bitiş
           </h4>
 
           <div className="grid gap-4 md:grid-cols-3">
+
             {/* Bitiş Yeri */}
+
             <div>
               <label className="mb-2 block text-sm font-medium text-slate-700">
                 Bitiş Yeri
               </label>
 
-              <button
-                type="button"
-                className={`flex h-11 w-full items-center gap-2 rounded-xl border bg-white px-3 text-left text-sm transition ${
-                  errors.endLocation
-                    ? 'border-red-300'
-                    : 'border-slate-200 hover:border-slate-300'
-                }`}
-              >
+              <div className="relative">
                 <MapPin
                   size={18}
-                  className="shrink-0 text-slate-400"
+                  className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-slate-400"
                 />
 
-                <span className="truncate text-slate-400">
-                  Yer seç
-                </span>
-              </button>
+                <select
+                  {...register(
+                    'endLocation',
+                  )}
+                  disabled={
+                    isLocationsLoading ||
+                    isLocationsError
+                  }
+                  className={`h-11 w-full appearance-none rounded-xl border bg-white pl-10 pr-3 text-sm outline-none transition ${
+                    errors.endLocation
+                      ? 'border-red-300 focus:border-red-400'
+                      : 'border-slate-200 focus:border-slate-400'
+                  } ${
+                    isLocationsLoading ||
+                    isLocationsError
+                      ? 'cursor-not-allowed bg-slate-100'
+                      : ''
+                  }`}
+                >
+                  <option value="">
+                    {isLocationsLoading
+                      ? 'Lokasyonlar yükleniyor...'
+                      : isLocationsError
+                        ? 'Lokasyonlar alınamadı'
+                        : 'Yer seç'}
+                  </option>
+
+                  {locations.map(
+                    (location) => (
+                      <option
+                        key={location.id}
+                        value={location.id}
+                      >
+                        {location.name}
+                        {location.city
+                          ? ` - ${location.city}`
+                          : ''}
+                      </option>
+                    ),
+                  )}
+                </select>
+              </div>
 
               {errors.endLocation && (
                 <p className="mt-1 text-xs text-red-500">
-                  {errors.endLocation.message}
+                  {
+                    errors
+                      .endLocation
+                      .message
+                  }
                 </p>
               )}
             </div>
 
             {/* Bitiş Tarihi */}
+
             <div>
               <label className="mb-2 block text-sm font-medium text-slate-700">
                 Bitiş Tarihi
@@ -192,6 +424,7 @@ export default function OperationRoute() {
             </div>
 
             {/* Bitiş Saati */}
+
             <div>
               <label className="mb-2 block text-sm font-medium text-slate-700">
                 Bitiş Saati
@@ -215,6 +448,7 @@ export default function OperationRoute() {
             </div>
           </div>
         </div>
+
       </div>
     </section>
   )

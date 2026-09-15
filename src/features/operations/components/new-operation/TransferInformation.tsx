@@ -2,11 +2,19 @@ import { useFormContext } from 'react-hook-form'
 
 import type { NewOperationFormData } from './newOperationSchema'
 
+import { useCustomers } from '../../../customers/api/customerQueries'
+
 export default function TransferInformation() {
   const {
     register,
     formState: { errors },
   } = useFormContext<NewOperationFormData>()
+
+  const {
+    data: customers = [],
+    isLoading: isCustomersLoading,
+    isError: isCustomersError,
+  } = useCustomers()
 
   return (
     <section>
@@ -24,23 +32,47 @@ export default function TransferInformation() {
 
           <select
             {...register('customer')}
+            disabled={isCustomersLoading}
             className={`h-11 w-full rounded-xl border bg-white px-3 text-sm outline-none transition ${
               errors.customer
                 ? 'border-red-300 focus:border-red-400'
                 : 'border-slate-200 focus:border-slate-400'
+            } ${
+              isCustomersLoading
+                ? 'cursor-not-allowed bg-slate-100'
+                : ''
             }`}
           >
-            <option value="">Müşteri seç</option>
-            <option value="TAV Havalimanları">
-              TAV Havalimanları
+            <option value="">
+              {isCustomersLoading
+                ? 'Müşteriler yükleniyor...'
+                : isCustomersError
+                  ? 'Müşteriler yüklenemedi'
+                  : 'Müşteri seç'}
             </option>
-            <option value="XYZ Gıda">XYZ Gıda</option>
-            <option value="ABC Lojistik">ABC Lojistik</option>
+
+            {customers.map((customer) => (
+              <option
+                key={customer.id}
+                value={customer.id}
+              >
+                {customer.name}
+                {customer.code
+                  ? ` (${customer.code})`
+                  : ''}
+              </option>
+            ))}
           </select>
 
           {errors.customer && (
             <p className="mt-1 text-xs text-red-500">
               {errors.customer.message}
+            </p>
+          )}
+
+          {isCustomersError && (
+            <p className="mt-1 text-xs text-red-500">
+              Müşteri listesi alınamadı.
             </p>
           )}
         </div>
@@ -59,9 +91,18 @@ export default function TransferInformation() {
                 : 'border-slate-200 focus:border-slate-400'
             }`}
           >
-            <option value="">OP türü seç</option>
-            <option value="Transfer">Transfer</option>
-            <option value="Tur">Tur</option>
+            <option value="">
+              OP türü seç
+            </option>
+
+            <option value="Transfer">
+              Transfer
+            </option>
+
+            <option value="Tur">
+              Tur
+            </option>
+
             <option value="Günlük Kiralama">
               Günlük Kiralama
             </option>
@@ -136,22 +177,27 @@ export default function TransferInformation() {
             {...register('operationGroup')}
             className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none transition focus:border-slate-400"
           >
-            <option value="">OP grubu seç</option>
+            <option value="">
+              OP grubu seç
+            </option>
+
             <option value="Havalimanı Transfer">
               Havalimanı Transfer
             </option>
+
             <option value="Şehir İçi Transfer">
               Şehir İçi Transfer
             </option>
+
             <option value="Şehirler Arası Transfer">
               Şehirler Arası Transfer
             </option>
+
             <option value="VIP Transfer">
               VIP Transfer
             </option>
           </select>
         </div>
-
       </div>
     </section>
   )

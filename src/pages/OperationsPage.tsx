@@ -7,6 +7,14 @@ import OperationDetailModal from '../features/operations/components/OperationDet
 import NewOperationModal from '../features/operations/components/new-operation/NewOperationModal'
 import OperationsTable from '../features/operations/components/OperationsTable'
 
+import {
+  mapFormDataToOperationPayload,
+  mapOperationDetailToFormData,
+  useDeleteOperation,
+  useOperation,
+  useUpdateOperation,
+} from '../features/operations/api/operationQueries'
+
 import api from '../lib/api'
 
 import {
@@ -32,105 +40,19 @@ export default function OperationsPage() {
   const [operations, setOperations] =
     useState<CurrentOperation[]>([])
 
-  const handleSaveOperation = async (
-    data: NewOperationFormData,
-  ) => {
-    try {
-      const response = await api.post('/operations', {
-        customerId: data.customer,
+  const [editingOperationId, setEditingOperationId] =
+    useState<string | null>(null)
 
-        operationType: data.operationType,
-        operationName: data.operationName,
-        reference: data.reference,
-        operationCode: data.operationCode,
-        operationGroup: data.operationGroup,
+  const {
+    data: operationDetail,
+    isLoading: isOperationDetailLoading,
+  } = useOperation(editingOperationId)
 
-        startDate: data.startDate,
-        startTime: data.startTime,
-        startLocationId: null,
+  const updateOperationMutation =
+    useUpdateOperation()
 
-        stop: data.stop,
-
-        endLocationId: null,
-        endDate: data.endDate,
-        endTime: data.endTime,
-
-        mode: data.mode,
-
-        vehicleId:
-          data.mode === 'vehicle'
-            ? data.vehicleId || null
-            : null,
-
-        driverId: null,
-
-        subcontractorId:
-          data.mode === 'subcontractor'
-            ? data.subcontractorId || null
-            : null,
-
-        subcontractorPrice:
-          data.mode === 'subcontractor'
-            ? Number(data.subcontractorPrice) || null
-            : null,
-
-        subcontractorCurrency:
-          data.mode === 'subcontractor'
-            ? data.currency
-            : null,
-
-        price: Number(data.price) || null,
-        priceCurrency: data.priceCurrency,
-        paymentType: data.paymentType,
-
-        description: data.description,
-        driverNote: data.driverNote,
-        meetingPoint: data.meetingPoint,
-
-        flightTime: data.flightTime || null,
-        flightCode: data.flightCode,
-        flightDirection: data.flightDirection || null,
-        flightTerminal: data.flightTerminal,
-
-        greetingStaff: data.greetingStaff,
-        guideName: data.guideName,
-        guidePhone: data.guidePhone,
-
-        commissionAccountName: data.commissionAccount,
-        commissionPrice:
-          Number(data.commissionPrice) || null,
-        commissionCurrency:
-          data.commissionCurrency || null,
-
-        status: 'Planlandı',
-
-        passengers: data.passengers,
-
-        extraServices: data.extraServices.map(
-          (service) => ({
-            serviceName: service.serviceName,
-            price: Number(service.price) || null,
-            currency: service.currency,
-            supplier: service.supplier,
-            costPrice:
-              Number(service.costPrice) || null,
-            costCurrency: service.costCurrency,
-          }),
-        ),
-      })
-
-      if (response.data.success) {
-        await fetchOperations()
-
-        setIsNewOperationOpen(false)
-      }
-    } catch (error) {
-      console.error(
-        'Operasyon oluşturulamadı:',
-        error,
-      )
-    }
-  }
+  const deleteOperationMutation =
+    useDeleteOperation()
 
   const fetchOperations = async () => {
     try {
@@ -151,6 +73,243 @@ export default function OperationsPage() {
   useEffect(() => {
     fetchOperations()
   }, [])
+
+  const handleSaveOperation = async (
+    data: NewOperationFormData,
+  ) => {
+    try {
+      console.log(
+        'FORM DATA:',
+        JSON.stringify(data, null, 2),
+      )
+
+      const payload = {
+        customerId: data.customer,
+
+        operationType: data.operationType,
+        operationName: data.operationName,
+        reference: data.reference,
+        operationCode: data.operationCode,
+        operationGroup: data.operationGroup,
+
+        startDate: data.startDate,
+        startTime: data.startTime,
+
+        startLocationId:
+          data.startLocation || null,
+
+        stop: data.stop,
+
+        endLocationId:
+          data.endLocation || null,
+
+        endDate: data.endDate,
+        endTime: data.endTime,
+
+        mode: data.mode,
+
+        vehicleId:
+          data.mode === 'vehicle'
+            ? data.vehicleId || null
+            : null,
+
+        driverId:
+          data.driverId || null,
+
+        subcontractorId:
+          data.mode === 'subcontractor'
+            ? data.subcontractorId || null
+            : null,
+
+        subcontractorPrice:
+          data.mode === 'subcontractor'
+            ? Number(
+                data.subcontractorPrice,
+              ) || null
+            : null,
+
+        subcontractorCurrency:
+          data.mode === 'subcontractor'
+            ? data.currency
+            : null,
+
+        price:
+          Number(data.price) || null,
+
+        priceCurrency:
+          data.priceCurrency,
+
+        paymentType:
+          data.paymentType,
+
+        description:
+          data.description,
+
+        driverNote:
+          data.driverNote,
+
+        meetingPoint:
+          data.meetingPoint,
+
+        flightTime:
+          data.flightTime || null,
+
+        flightCode:
+          data.flightCode,
+
+        flightDirection:
+          data.flightDirection || null,
+
+        flightTerminal:
+          data.flightTerminal,
+
+        greetingStaff:
+          data.greetingStaff,
+
+        guideName:
+          data.guideName,
+
+        guidePhone:
+          data.guidePhone,
+
+        commissionAccountName:
+          data.commissionAccount,
+
+        commissionPrice:
+          Number(
+            data.commissionPrice,
+          ) || null,
+
+        commissionCurrency:
+          data.commissionCurrency || null,
+
+        status: 'Planlandı',
+
+        passengers:
+          data.passengers,
+
+        extraServices:
+          data.extraServices.map(
+            (service) => ({
+              serviceName:
+                service.serviceName,
+
+              price:
+                Number(service.price) ||
+                null,
+
+              currency:
+                service.currency,
+
+              supplier:
+                service.supplier,
+
+              costPrice:
+                Number(
+                  service.costPrice,
+                ) || null,
+
+              costCurrency:
+                service.costCurrency,
+            }),
+          ),
+      }
+
+      console.log(
+        'OPERATION PAYLOAD:',
+        JSON.stringify(
+          payload,
+          null,
+          2,
+        ),
+      )
+
+      await api.post(
+        '/operations',
+        payload,
+      )
+
+      await fetchOperations()
+
+      setIsNewOperationOpen(false)
+    } catch (error) {
+      console.error(
+        'Operasyon kaydedilemedi:',
+        error,
+      )
+    }
+  }
+
+  const handleUpdateOperation = async (
+    data: NewOperationFormData,
+  ) => {
+    if (
+      !editingOperationId ||
+      !operationDetail
+    ) {
+      return
+    }
+
+    try {
+      const payload =
+        mapFormDataToOperationPayload(
+          data,
+          operationDetail.status,
+        )
+
+      console.log(
+        'UPDATE OPERATION PAYLOAD:',
+        JSON.stringify(
+          payload,
+          null,
+          2,
+        ),
+      )
+
+      await updateOperationMutation.mutateAsync({
+        id: editingOperationId,
+        payload,
+      })
+
+      await fetchOperations()
+    } catch (error) {
+      console.error(
+        'Operasyon güncellenemedi:',
+        error,
+      )
+
+      throw error
+    }
+  }
+
+  const handleDeleteOperation = async (
+    operation: CurrentOperation,
+  ) => {
+    const confirmed = window.confirm(
+      `"${operation.operationName}" operasyonunu silmek istediğinize emin misiniz?`,
+    )
+
+    if (!confirmed) {
+      return
+    }
+
+    try {
+      await deleteOperationMutation.mutateAsync(
+        operation.id,
+      )
+
+      await fetchOperations()
+    } catch (error) {
+      console.error(
+        'Operasyon silinemedi:',
+        error,
+      )
+
+      window.alert(
+        'Operasyon silinemedi. Lütfen tekrar deneyin.',
+      )
+    }
+  }
 
   return (
     <div className="min-h-full bg-slate-50 p-4 md:p-6 lg:p-8">
@@ -214,7 +373,9 @@ export default function OperationsPage() {
               {/* Yeni Operasyon */}
               <button
                 type="button"
-                onClick={() => setIsNewOperationOpen(true)}
+                onClick={() =>
+                  setIsNewOperationOpen(true)
+                }
                 className="flex w-full items-center gap-3 rounded-xl bg-slate-900 px-3 py-2.5 text-sm font-medium text-white transition hover:bg-slate-800"
               >
                 <Plus size={17} />
@@ -242,7 +403,11 @@ export default function OperationsPage() {
               {/* Daha Fazla */}
               <button
                 type="button"
-                onClick={() => setIsMoreOpen((current) => !current)}
+                onClick={() =>
+                  setIsMoreOpen(
+                    (current) => !current,
+                  )
+                }
                 className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
               >
                 <MoreHorizontal size={17} />
@@ -291,6 +456,12 @@ export default function OperationsPage() {
             <OperationsTable
               data={operations}
               onView={setSelectedOperation}
+              onEdit={(operation) => {
+                setEditingOperationId(
+                  operation.id,
+                )
+              }}
+              onDelete={handleDeleteOperation}
             />
           </section>
         </div>
@@ -299,17 +470,48 @@ export default function OperationsPage() {
         {selectedOperation && (
           <OperationDetailModal
             operation={selectedOperation}
-            onClose={() => setSelectedOperation(null)}
+            onClose={() =>
+              setSelectedOperation(null)
+            }
           />
         )}
 
         {/* Yeni Operasyon */}
         {isNewOperationOpen && (
           <NewOperationModal
-            onClose={() => setIsNewOperationOpen(false)}
+            onClose={() =>
+              setIsNewOperationOpen(false)
+            }
             onSave={handleSaveOperation}
           />
         )}
+
+        {/* Operasyon Düzenleme yükleniyor */}
+        {editingOperationId &&
+          isOperationDetailLoading && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40">
+              <div className="rounded-xl bg-white px-6 py-4 shadow-xl">
+                <p className="text-sm font-medium text-slate-700">
+                  Operasyon bilgileri yükleniyor...
+                </p>
+              </div>
+            </div>
+          )}
+
+        {/* Operasyon Düzenleme */}
+        {editingOperationId &&
+          operationDetail && (
+            <NewOperationModal
+              mode="edit"
+              initialData={mapOperationDetailToFormData(
+                operationDetail,
+              )}
+              onClose={() =>
+                setEditingOperationId(null)
+              }
+              onSave={handleUpdateOperation}
+            />
+          )}
 
       </div>
     </div>
