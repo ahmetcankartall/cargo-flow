@@ -2,7 +2,11 @@ import { useFieldArray, useFormContext } from 'react-hook-form'
 import type { NewOperationFormData } from './newOperationSchema'
 
 export default function OperationExtraServices() {
-  const { control, register } = useFormContext<NewOperationFormData>()
+  const {
+    control,
+    register,
+    formState: { errors },
+  } = useFormContext<NewOperationFormData>()
 
   const { fields, append, remove } = useFieldArray({
     control,
@@ -89,6 +93,11 @@ export default function OperationExtraServices() {
                     placeholder="Hizmet adı"
                     className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                   />
+                  {errors.extraServices?.[index]?.serviceName && (
+                    <p className="mt-1 text-xs text-red-500">
+                      {errors.extraServices[index]?.serviceName?.message}
+                    </p>
+                  )}
                 </div>
 
                 {/* Satış Fiyatı */}
@@ -105,6 +114,11 @@ export default function OperationExtraServices() {
                     placeholder="0.00"
                     className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                   />
+                  {errors.extraServices?.[index]?.price && (
+                    <p className="mt-1 text-xs text-red-500">
+                      {errors.extraServices[index]?.price?.message}
+                    </p>
+                  )}
                 </div>
 
                 {/* Satış Para Birimi */}
@@ -150,6 +164,11 @@ export default function OperationExtraServices() {
                     placeholder="0.00"
                     className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                   />
+                  {errors.extraServices?.[index]?.costPrice && (
+                    <p className="mt-1 text-xs text-red-500">
+                      {errors.extraServices[index]?.costPrice?.message}
+                    </p>
+                  )}
                 </div>
 
                 {/* Maliyet Para Birimi */}

@@ -1,0 +1,39 @@
+services:
+  database:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      POSTGRES_DB: ${DB_NAME:-cargo_flow}
+      POSTGRES_USER: ${DB_USERNAME:?Set DB_USERNAME in backend/.env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in backend/.env}
+    ports:
+      - "5432:5432"
+    volumes:
+      - cargo_flow_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: .
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      SERVER_PORT: 3000
+      DEMO_SEED_ENABLED: ${DEMO_SEED_ENABLED:-true}
+      DB_URL: jdbc:postgresql://database:5432/${DB_NAME:-cargo_flow}
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "3000:3000"
+    depends_on:
+      database:
+        condition: service_healthy
+
+volumes:
+  cargo_flow_postgres:

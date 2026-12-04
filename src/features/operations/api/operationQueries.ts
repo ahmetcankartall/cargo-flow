@@ -3,239 +3,121 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query'
+import axios from 'axios'
 
 import api from '../../../lib/api'
+import { useOperationsDemoStore } from '../store/useOperationsDemoStore'
 
-import type { CurrentOperation } from '../types'
+import {
+  createDemoOperationFromPayload,
+  DEMO_CUSTOMERS,
+  DEMO_DRIVERS,
+  DEMO_LOCATIONS,
+  DEMO_SUBCONTRACTORS,
+  DEMO_VEHICLES,
+} from '../mockData'
+import type {
+  ApiOperation,
+  ApiOperationDetail,
+  CurrentOperation,
+  OperationLookups,
+  UpdateOperationPayload,
+} from '../types'
 
 import type { NewOperationFormData } from '../components/new-operation/newOperationSchema'
 
-// =========================================================
-// API TYPES
-// =========================================================
-
-export interface ApiPassenger {
-  firstName: string
-  lastName: string
-  phone: string | null
-  gender: string | null
-  nationality: string | null
-  identityNumber: string | null
-  voucherType: string | null
-  passengerType: string | null
-  description: string | null
-  stationNo: string | null
-}
-
-export interface ApiExtraService {
-  serviceName: string
-  price: number | string | null
-  currency: string | null
-  supplier: string | null
-  costPrice: number | string | null
-  costCurrency: string | null
-}
-
-export interface ApiOperation {
-  id: string
-
-  customerId?: string
-  customerName: string
-
-  operationType: string
-  operationName: string
-
-  reference: string | null
-  operationCode: string | null
-  operationGroup: string | null
-
-  date: string
-  time: string
-
-  startLocationId?: string | null
-  startLocation: string | null
-
-  stop: string | null
-
-  endLocationId?: string | null
-  endLocation: string | null
-
-  endDate: string
-  endTime: string
-
-  mode: string
-
-  vehicleId: string | null
-  vehiclePlate: string | null
-
-  driverId: string | null
-  driverName: string | null
-
-  subcontractorId?: string | null
-  subcontractor: string | null
-
-  subcontractorPrice: string | null
-  subcontractorCurrency: string | null
-
-  price: string | null
-  priceCurrency: 'TRY' | 'USD' | 'EUR'
-  paymentType: string | null
-
-  description: string | null
-  driverNote: string | null
-  meetingPoint: string | null
-
-  flightTime: string | null
-  flightCode: string | null
-  flightDirection: string | null
-  flightTerminal: string | null
-
-  greetingStaff: string | null
-
-  guideName: string | null
-  guidePhone: string | null
-
-  commissionAccountName: string | null
-  commissionPrice: string | null
-  commissionCurrency: string | null
-
-  status: string
-
-  passengerCount: number
-  mainPassenger: string
-
-  extraServices: string
-
-  passengers?: ApiPassenger[]
-  extraServicesDetails?: ApiExtraService[]
-
-  createdAt: string
-  updatedAt: string
-}
-
-// =========================================================
-// API DETAIL TYPE
-// =========================================================
-
-/*
-  Liste endpointinde bazı ID alanları gelmeyebilir.
-
-  Detay endpointinde ise edit işlemi için bunların
-  tamamına ihtiyacımız var.
-
-  Bu yüzden detay için ayrı bir type kullanıyoruz.
-*/
-
-export interface ApiOperationDetail
-  extends ApiOperation {
-  customerId: string
-
-  startLocationId: string | null
-
-  endLocationId: string | null
-
-  subcontractorId: string | null
-
-  passengers: ApiPassenger[]
-
-  extraServicesDetails: ApiExtraService[]
-}
-
-// =========================================================
-// API RESPONSES
-// =========================================================
-
-interface OperationsResponse {
+interface ApiResponse<T> {
   success: boolean
-  data: ApiOperation[]
+  data: T
 }
 
-interface OperationDetailResponse {
-  success: boolean
-  data: ApiOperationDetail
+const operationsSnapshotKey = ['operations', 'server-snapshot'] as const
+const operationsLookupsKey = ['operations', 'lookups'] as const
+
+class InvalidApiResponseError extends Error {}
+
+let operationsApiFailed = false
+let operationsLookupsApiFailed = false
+
+function recordApiAvailability(
+  endpoint: 'operations' | 'lookups',
+  available: boolean,
+) {
+  if (endpoint === 'operations') {
+    operationsApiFailed = !available
+  } else {
+    operationsLookupsApiFailed = !available
+  }
+
+  useOperationsDemoStore.getState().setDemoMode(
+    operationsApiFailed || operationsLookupsApiFailed,
+  )
 }
 
-// =========================================================
-// UPDATE PAYLOAD
-// =========================================================
+function isRecoverableApiError(error: unknown) {
+  if (error instanceof InvalidApiResponseError) {
+    return true
+  }
 
-export interface UpdateOperationPayload {
-  customerId: string
+  return axios.isAxiosError(error)
+    && (!error.response || error.response.status >= 500)
+}
 
-  operationType: string
-  operationName: string
+function requireApiData<T>(response: ApiResponse<T>): T {
+  if (!response?.success || response.data == null) {
+    throw new InvalidApiResponseError('The API returned an invalid response.')
+  }
 
-  reference?: string
-  operationCode?: string
-  operationGroup?: string
+  return response.data
+}
 
-  startDate: string
-  startTime: string
+function toOperationDetail(operation: ApiOperation): ApiOperationDetail {
+  return {
+    ...operation,
+    passengers: operation.passengers ?? [],
+    extraServicesDetails: operation.extraServicesDetails ?? [],
+  }
+}
 
-  startLocationId?: string | null
+function getOfflineOperations(queryClient: ReturnType<typeof useQueryClient>) {
+  const snapshot = queryClient.getQueryData<ApiOperationDetail[]>(operationsSnapshotKey)
 
-  stop?: string | null
+  return snapshot?.length
+    ? snapshot
+    : useOperationsDemoStore.getState().operations
+}
 
-  endLocationId?: string | null
+const apiToUiStatus: Record<string, string> = {
+  REQUESTED: 'Talep',
+  RESERVED: 'Rezervasyon',
+  PLANNED: 'Planlandı',
+  WAITING: 'Bekliyor',
+  IN_PROGRESS: 'Devam Ediyor',
+  COMPLETED: 'Tamamlandı',
+  CANCELLED: 'İptal',
+  NO_SHOW: 'No Show',
+}
 
-  endDate: string
-  endTime: string
+const uiToApiStatus: Record<string, string> = Object.fromEntries(
+  Object.entries(apiToUiStatus).map(([apiStatus, uiStatus]) => [
+    uiStatus,
+    apiStatus,
+  ]),
+)
 
-  mode: 'vehicle' | 'subcontractor'
+function mapStatusToApi(status?: string) {
+  return status ? uiToApiStatus[status] ?? status : undefined
+}
 
-  vehicleId?: string | null
-  driverId?: string | null
-  subcontractorId?: string | null
+function parseOptionalAmount(value: string) {
+  const normalized = value.trim()
 
-  subcontractorPrice?: number | null
-  subcontractorCurrency?: string | null
+  if (!normalized) {
+    return null
+  }
 
-  price?: number | null
-  priceCurrency?: string
-
-  paymentType?: string
-
-  description?: string
-  driverNote?: string
-  meetingPoint?: string
-
-  flightTime?: string | null
-  flightCode?: string
-  flightDirection?: string | null
-  flightTerminal?: string
-
-  greetingStaff?: string
-
-  guideName?: string
-  guidePhone?: string
-
-  commissionAccountName?: string
-  commissionPrice?: number | null
-  commissionCurrency?: string | null
-
-  status?: string
-
-  passengers?: {
-    firstName: string
-    lastName: string
-    phone?: string
-    gender?: string
-    nationality?: string
-    identityNumber?: string
-    voucherType?: string
-    passengerType?: string
-    description?: string
-    stationNo?: string
-  }[]
-
-  extraServices?: {
-    serviceName: string
-    price?: number | null
-    currency?: string
-    supplier?: string
-    costPrice?: number | null
-    costCurrency?: string
-  }[]
+  const amount = Number(normalized)
+  return Number.isFinite(amount) ? amount : null
 }
 
 // =========================================================
@@ -271,13 +153,13 @@ export function mapFormDataToOperationPayload(
       data.startTime,
 
     startLocationId:
-      data.startLocation || null,
+      data.startLocation,
 
     stop:
       data.stop || null,
 
     endLocationId:
-      data.endLocation || null,
+      data.endLocation,
 
     endDate:
       data.endDate,
@@ -289,9 +171,7 @@ export function mapFormDataToOperationPayload(
       data.mode,
 
     vehicleId:
-      data.mode === 'vehicle'
-        ? data.vehicleId || null
-        : null,
+      data.vehicleId || null,
 
     driverId:
       data.driverId || null,
@@ -303,7 +183,7 @@ export function mapFormDataToOperationPayload(
 
     subcontractorPrice:
       data.mode === 'subcontractor'
-        ? Number(data.subcontractorPrice) || null
+        ? parseOptionalAmount(data.subcontractorPrice)
         : null,
 
     subcontractorCurrency:
@@ -312,7 +192,7 @@ export function mapFormDataToOperationPayload(
         : null,
 
     price:
-      Number(data.price) || null,
+      parseOptionalAmount(data.price),
 
     priceCurrency:
       data.priceCurrency,
@@ -354,12 +234,13 @@ export function mapFormDataToOperationPayload(
       data.commissionAccount,
 
     commissionPrice:
-      Number(data.commissionPrice) || null,
+      parseOptionalAmount(data.commissionPrice),
 
     commissionCurrency:
       data.commissionCurrency || null,
 
-    status,
+    status:
+      mapStatusToApi(status),
 
     passengers:
       data.passengers,
@@ -371,7 +252,7 @@ export function mapFormDataToOperationPayload(
             service.serviceName,
 
           price:
-            Number(service.price) || null,
+            parseOptionalAmount(service.price),
 
           currency:
             service.currency,
@@ -380,7 +261,7 @@ export function mapFormDataToOperationPayload(
             service.supplier,
 
           costPrice:
-            Number(service.costPrice) || null,
+            parseOptionalAmount(service.costPrice),
 
           costCurrency:
             service.costCurrency,
@@ -477,7 +358,7 @@ export function mapOperationDetailToFormData(
         : 'vehicle',
 
     vehicleType:
-      '',
+      operation.vehicleType ?? '',
 
     vehicleId:
       operation.vehicleId ?? '',
@@ -597,7 +478,7 @@ export function mapOperation(
       operation.id,
 
     status:
-      operation.status,
+      apiToUiStatus[operation.status] ?? operation.status,
 
     date:
       operation.date,
@@ -654,7 +535,7 @@ export function mapOperation(
       operation.mode,
 
     vehicleType:
-      null,
+      operation.vehicleType ?? null,
 
     vehicleId:
       operation.vehicleId,
@@ -751,23 +632,167 @@ export function mapOperation(
 // TÜM OPERASYONLAR
 // =========================================================
 
-async function fetchOperations(): Promise<
-  CurrentOperation[]
-> {
-  const response =
-    await api.get<OperationsResponse>(
-      '/operations',
-    )
+async function fetchOperations(
+  queryClient: ReturnType<typeof useQueryClient>,
+): Promise<CurrentOperation[]> {
+  try {
+    const response = await api.get<ApiResponse<ApiOperation[]>>('/operations')
+    const data = requireApiData(response.data)
+    if (!Array.isArray(data)) {
+      throw new InvalidApiResponseError('The operations response is not a list.')
+    }
 
-  return response.data.data.map(
-    mapOperation,
-  )
+    const operations = data.map(toOperationDetail)
+    queryClient.setQueryData(operationsSnapshotKey, operations)
+    recordApiAvailability('operations', true)
+    return operations.map(mapOperation)
+  } catch (error) {
+    if (!isRecoverableApiError(error)) {
+      throw error
+    }
+
+    recordApiAvailability('operations', false)
+    return getOfflineOperations(queryClient).map(mapOperation)
+  }
 }
 
 export function useOperations() {
-  return useQuery({
+  const queryClient = useQueryClient()
+  useOperationsLookups()
+  const query = useQuery({
     queryKey: ['operations'],
-    queryFn: fetchOperations,
+    queryFn: () => fetchOperations(queryClient),
+    retry: false,
+  })
+
+  const isDemoMode = useOperationsDemoStore(
+    (state) => state.isDemoMode,
+  )
+
+  return {
+    ...query,
+    isDemoMode,
+  }
+}
+
+function demoLookups(): OperationLookups {
+  return {
+    customers: DEMO_CUSTOMERS.map(({ id, name, code }) => ({ id, name, code })),
+    vehicles: DEMO_VEHICLES.map((vehicle) => ({
+      ...vehicle,
+      groupName: null,
+      brand: null,
+      model: null,
+      year: null,
+      seatCount: null,
+    })),
+    drivers: DEMO_DRIVERS.map(({ id, firstName, lastName }) => ({
+      id,
+      firstName,
+      lastName,
+    })),
+    subcontractors: DEMO_SUBCONTRACTORS.map(({ id, name }) => ({ id, name })),
+    locations: DEMO_LOCATIONS.map((location) => ({
+      id: location.id,
+      code: location.id,
+      name: location.name,
+      city: location.city,
+      district: location.district,
+      address: location.address,
+      type: location.type,
+      latitude: null,
+      longitude: null,
+    })),
+  }
+}
+
+async function fetchOperationsLookups(): Promise<OperationLookups> {
+  try {
+    const response = await api.get<ApiResponse<OperationLookups>>(
+      '/operations/lookups',
+    )
+    const data = requireApiData(response.data)
+    if (!isOperationLookups(data)) {
+      throw new InvalidApiResponseError('The operations lookups response is invalid.')
+    }
+
+    recordApiAvailability('lookups', true)
+    return data
+  } catch (error) {
+    if (!isRecoverableApiError(error)) {
+      throw error
+    }
+
+    recordApiAvailability('lookups', false)
+    return demoLookups()
+  }
+}
+
+function isOperationLookups(value: OperationLookups): boolean {
+  return Boolean(
+    value
+    && Array.isArray(value.customers)
+    && Array.isArray(value.vehicles)
+    && Array.isArray(value.drivers)
+    && Array.isArray(value.subcontractors)
+    && Array.isArray(value.locations),
+  )
+}
+
+export function useOperationsLookups() {
+  return useQuery({
+    queryKey: operationsLookupsKey,
+    queryFn: fetchOperationsLookups,
+    retry: false,
+  })
+}
+
+// =========================================================
+// OPERASYON OLUŞTUR
+// =========================================================
+
+async function createOperation(
+  payload: UpdateOperationPayload,
+  queryClient: ReturnType<typeof useQueryClient>,
+) {
+  const demoStore = useOperationsDemoStore.getState()
+
+  if (demoStore.isDemoMode) {
+    addFallbackOperation(demoStore.createOperation(payload), queryClient)
+    return { success: true, demo: true }
+  }
+
+  try {
+    const response = await api.post<ApiResponse<ApiOperationDetail>>(
+      '/operations',
+      payload,
+    )
+    addSnapshotOperation(toOperationDetail(requireApiData(response.data)), queryClient)
+    return response.data
+  } catch (error) {
+    if (!isRecoverableApiError(error)) {
+      throw error
+    }
+
+    recordApiAvailability('operations', false)
+    addFallbackOperation(
+      useOperationsDemoStore.getState().createOperation(payload),
+      queryClient,
+    )
+    return { success: true, demo: true }
+  }
+}
+
+export function useCreateOperation() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (payload: UpdateOperationPayload) =>
+      createOperation(payload, queryClient),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: ['operations'],
+      }),
   })
 }
 
@@ -777,18 +802,49 @@ export function useOperations() {
 
 async function fetchOperationById(
   id: string,
+  queryClient: ReturnType<typeof useQueryClient>,
 ): Promise<ApiOperationDetail> {
-  const response =
-    await api.get<OperationDetailResponse>(
-      `/operations/${id}`,
+  const demoStore = useOperationsDemoStore.getState()
+
+  if (demoStore.isDemoMode) {
+    const offlineOperation = getOfflineOperations(queryClient).find(
+      (operation) => operation.id === id,
     )
 
-  return response.data.data
+    if (!offlineOperation) {
+      throw new Error('Demo operasyon detayı bulunamadı.')
+    }
+
+    return offlineOperation
+  }
+
+  try {
+    const response = await api.get<ApiResponse<ApiOperationDetail>>(
+      `/operations/${id}`,
+    )
+    const operation = toOperationDetail(requireApiData(response.data))
+    addSnapshotOperation(operation, queryClient)
+    return operation
+  } catch (error) {
+    if (!isRecoverableApiError(error)) {
+      throw error
+    }
+
+    recordApiAvailability('operations', false)
+    const offlineOperation = getOfflineOperations(queryClient).find(
+      (operation) => operation.id === id,
+    )
+    if (offlineOperation) {
+      return offlineOperation
+    }
+    throw error
+  }
 }
 
 export function useOperation(
   id: string | null,
 ) {
+  const queryClient = useQueryClient()
   return useQuery({
     queryKey: [
       'operations',
@@ -802,7 +858,7 @@ export function useOperation(
         )
       }
 
-      return fetchOperationById(id)
+      return fetchOperationById(id, queryClient)
     },
 
     enabled:
@@ -817,14 +873,31 @@ export function useOperation(
 async function updateOperation(
   id: string,
   payload: UpdateOperationPayload,
+  queryClient: ReturnType<typeof useQueryClient>,
 ) {
-  const response =
-    await api.put(
+  const demoStore = useOperationsDemoStore.getState()
+
+  if (demoStore.isDemoMode) {
+    updateFallbackOperation(id, payload, queryClient)
+    return { success: true, demo: true }
+  }
+
+  try {
+    const response = await api.put<ApiResponse<ApiOperationDetail>>(
       `/operations/${id}`,
       payload,
     )
+    addSnapshotOperation(toOperationDetail(requireApiData(response.data)), queryClient)
+    return response.data
+  } catch (error) {
+    if (!isRecoverableApiError(error)) {
+      throw error
+    }
 
-  return response.data
+    recordApiAvailability('operations', false)
+    updateFallbackOperation(id, payload, queryClient)
+    return { success: true, demo: true }
+  }
 }
 
 export function useUpdateOperation() {
@@ -838,11 +911,7 @@ export function useUpdateOperation() {
     }: {
       id: string
       payload: UpdateOperationPayload
-    }) =>
-      updateOperation(
-        id,
-        payload,
-      ),
+    }) => updateOperation(id, payload, queryClient),
 
     onSuccess: (
       _data,
@@ -871,10 +940,31 @@ export function useUpdateOperation() {
 
 async function deleteOperation(
   id: string,
+  queryClient: ReturnType<typeof useQueryClient>,
 ): Promise<void> {
-  await api.delete(
-    `/operations/${id}`,
-  )
+  const demoStore = useOperationsDemoStore.getState()
+
+  if (demoStore.isDemoMode) {
+    removeSnapshotOperation(id, queryClient)
+    demoStore.deleteOperation(id)
+    return
+  }
+
+  try {
+    const response = await api.delete<ApiResponse<null>>(`/operations/${id}`)
+    if (!response.data?.success) {
+      throw new InvalidApiResponseError('The API did not confirm the deletion.')
+    }
+    removeSnapshotOperation(id, queryClient)
+  } catch (error) {
+    if (!isRecoverableApiError(error)) {
+      throw error
+    }
+
+    recordApiAvailability('operations', false)
+    removeSnapshotOperation(id, queryClient)
+    useOperationsDemoStore.getState().deleteOperation(id)
+  }
 }
 
 export function useDeleteOperation() {
@@ -882,10 +972,7 @@ export function useDeleteOperation() {
     useQueryClient()
 
   return useMutation({
-    mutationFn: (
-      id: string,
-    ) =>
-      deleteOperation(id),
+    mutationFn: (id: string) => deleteOperation(id, queryClient),
 
     onSuccess: (
       _data,
@@ -907,4 +994,59 @@ export function useDeleteOperation() {
       })
     },
   })
+}
+
+function addSnapshotOperation(
+  operation: ApiOperationDetail,
+  queryClient: ReturnType<typeof useQueryClient>,
+) {
+  const snapshot = queryClient.getQueryData<ApiOperationDetail[]>(operationsSnapshotKey) ?? []
+  queryClient.setQueryData(
+    operationsSnapshotKey,
+    [operation, ...snapshot.filter((item) => item.id !== operation.id)],
+  )
+}
+
+function addFallbackOperation(
+  operation: ApiOperationDetail,
+  queryClient: ReturnType<typeof useQueryClient>,
+) {
+  const snapshot = queryClient.getQueryData<ApiOperationDetail[]>(operationsSnapshotKey)
+  if (snapshot?.length) {
+    addSnapshotOperation(operation, queryClient)
+  }
+}
+
+function updateFallbackOperation(
+  id: string,
+  payload: UpdateOperationPayload,
+  queryClient: ReturnType<typeof useQueryClient>,
+) {
+  const snapshot = queryClient.getQueryData<ApiOperationDetail[]>(operationsSnapshotKey)
+  const current = snapshot?.find((operation) => operation.id === id)
+
+  if (current && snapshot) {
+    const updated = createDemoOperationFromPayload(id, payload, current)
+    queryClient.setQueryData(
+      operationsSnapshotKey,
+      snapshot.map((operation) => operation.id === id ? updated : operation),
+    )
+    queryClient.setQueryData(['operations', id], updated)
+    return
+  }
+
+  useOperationsDemoStore.getState().updateOperation(id, payload)
+}
+
+function removeSnapshotOperation(
+  id: string,
+  queryClient: ReturnType<typeof useQueryClient>,
+) {
+  const snapshot = queryClient.getQueryData<ApiOperationDetail[]>(operationsSnapshotKey)
+  if (snapshot) {
+    queryClient.setQueryData(
+      operationsSnapshotKey,
+      snapshot.filter((operation) => operation.id !== id),
+    )
+  }
 }

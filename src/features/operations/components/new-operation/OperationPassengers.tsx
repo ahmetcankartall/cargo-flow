@@ -2,7 +2,11 @@ import { useFieldArray, useFormContext } from 'react-hook-form'
 import type { NewOperationFormData } from './newOperationSchema'
 
 export default function OperationPassengers() {
-  const { control, register } = useFormContext<NewOperationFormData>()
+  const {
+    control,
+    register,
+    formState: { errors },
+  } = useFormContext<NewOperationFormData>()
 
   const { fields, append, remove } = useFieldArray({
     control,
@@ -62,11 +66,14 @@ export default function OperationPassengers() {
         </div>
       ) : (
         <div className="space-y-4">
-          {fields.map((field, index) => (
-            <div
-              key={field.id}
-              className="rounded-xl border border-slate-200 bg-slate-50 p-4"
-            >
+          {fields.map((field, index) => {
+            const passengerErrors = errors.passengers?.[index]
+
+            return (
+              <div
+                key={field.id}
+                className="rounded-xl border border-slate-200 bg-slate-50 p-4"
+              >
               <div className="mb-4 flex items-center justify-between">
                 <h3 className="text-sm font-semibold text-slate-800">
                   Yolcu {index + 1}
@@ -93,6 +100,11 @@ export default function OperationPassengers() {
                     placeholder="Ad"
                     className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                   />
+                  {passengerErrors?.firstName && (
+                    <p className="mt-1 text-xs text-red-500">
+                      {passengerErrors.firstName.message}
+                    </p>
+                  )}
                 </div>
 
                 {/* Soyad */}
@@ -106,6 +118,11 @@ export default function OperationPassengers() {
                     placeholder="Soyad"
                     className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                   />
+                  {passengerErrors?.lastName && (
+                    <p className="mt-1 text-xs text-red-500">
+                      {passengerErrors.lastName.message}
+                    </p>
+                  )}
                 </div>
 
                 {/* Telefon */}
@@ -223,8 +240,9 @@ export default function OperationPassengers() {
                   />
                 </div>
               </div>
-            </div>
-          ))}
+              </div>
+            )
+          })}
         </div>
       )}
     </section>

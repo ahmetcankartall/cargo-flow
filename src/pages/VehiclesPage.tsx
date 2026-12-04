@@ -1,13 +1,15 @@
 
 import { Search, ListFilter, Archive, Plus, Trash2, Edit } from 'lucide-react'
-
-const vehiclesData = [
-  { id: 1, plaka: '09 ATA 815', grup: 'Özmal', aracTuru: 'VİTO', marka: 'MERCEDES', model: 'VİTO', yil: '2021', koltukSayisi: '0' },
-  { id: 2, plaka: '35 CIE 095', grup: 'Özmal', aracTuru: 'SPRİNTER', marka: 'MERCEDES', model: 'SPRİNTER', yil: '', koltukSayisi: '0' },
-  { id: 3, plaka: '35 DAY 698', grup: 'Özmal', aracTuru: 'VİTO', marka: 'MERCEDES', model: 'VİTO', yil: '2024', koltukSayisi: '9' },
-]
+import { useVehicles } from '../features/vehicles/api/vehicleQueries'
 
 export default function VehiclesPage() {
+  const {
+    data: vehiclesData = [],
+    isLoading,
+    isError,
+    error,
+  } = useVehicles()
+
   return (
     <div className="p-6 bg-gray-50 min-h-screen">
       <div className="max-w-7xl mx-auto bg-white rounded-xl shadow-sm border border-gray-100 p-6">
@@ -17,10 +19,10 @@ export default function VehiclesPage() {
           <h1 className="text-2xl font-bold text-gray-800">Araçlar</h1>
           <div className="flex items-center gap-2">
             <span className="w-12 h-12 flex items-center justify-center rounded-full bg-gray-100 text-gray-700 font-semibold text-sm">
-              10
+              {vehiclesData.length}
             </span>
             <span className="w-12 h-12 flex items-center justify-center rounded-full bg-emerald-100 text-emerald-600 font-semibold text-sm">
-              7
+              {vehiclesData.length}
             </span>
           </div>
         </div>
@@ -78,13 +80,13 @@ export default function VehiclesPage() {
             <tbody className="divide-y divide-gray-100 text-sm">
               {vehiclesData.map((vehicle) => (
                 <tr key={vehicle.id} className="hover:bg-gray-50/50 transition-colors text-gray-700">
-                  <td className="py-4 px-4 font-semibold text-gray-900">{vehicle.plaka}</td>
-                  <td className="py-4 px-4 text-gray-600">{vehicle.grup}</td>
-                  <td className="py-4 px-4 text-gray-600">{vehicle.aracTuru}</td>
-                  <td className="py-4 px-4 text-gray-600">{vehicle.marka}</td>
-                  <td className="py-4 px-4 text-gray-600">{vehicle.model}</td>
-                  <td className="py-4 px-4 text-gray-600">{vehicle.yil}</td>
-                  <td className="py-4 px-4 text-gray-600">{vehicle.koltukSayisi}</td>
+                  <td className="py-4 px-4 font-semibold text-gray-900">{vehicle.plate}</td>
+                  <td className="py-4 px-4 text-gray-600">{vehicle.groupName ?? '—'}</td>
+                  <td className="py-4 px-4 text-gray-600">{vehicle.vehicleType}</td>
+                  <td className="py-4 px-4 text-gray-600">{vehicle.brand ?? '—'}</td>
+                  <td className="py-4 px-4 text-gray-600">{vehicle.model ?? '—'}</td>
+                  <td className="py-4 px-4 text-gray-600">{vehicle.year ?? '—'}</td>
+                  <td className="py-4 px-4 text-gray-600">{vehicle.seatCount ?? '—'}</td>
                   <td className="py-4 px-4 text-right">
                     <div className="flex items-center justify-end gap-3 text-gray-600">
                       <button className="hover:text-black transition-colors" title="Arşivle">
@@ -97,13 +99,24 @@ export default function VehiclesPage() {
                   </td>
                 </tr>
               ))}
+              {vehiclesData.length === 0 && !isLoading && !isError && (
+                <tr>
+                  <td className="py-8 px-4 text-center text-gray-500" colSpan={8}>
+                    Henüz kayıtlı araç bulunmuyor.
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
 
         {/* Alt Bilgi / Kayıt Sayısı */}
         <div className="mt-4 text-xs text-gray-500">
-          3 kayıt
+          {isLoading
+            ? 'Araçlar yükleniyor...'
+            : isError
+              ? `Araçlar alınamadı: ${error instanceof Error ? error.message : 'Bilinmeyen hata'}`
+              : `${vehiclesData.length} kayıt`}
         </div>
 
       </div>

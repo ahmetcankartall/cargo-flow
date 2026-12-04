@@ -8,3 +8,25 @@ body {
   margin: 0;
   font-family: Arial, sans-serif;
 }
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+
+  .operations-summary-print,
+  .operations-summary-print * {
+    visibility: visible;
+  }
+
+  .operations-summary-print {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    background: white;
+  }
+
+  .operations-summary-print .print-hidden {
+    display: none;
+  }
+}

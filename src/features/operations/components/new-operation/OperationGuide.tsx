@@ -23,15 +23,12 @@ export default function OperationGuide() {
             Karşılama Personeli
           </label>
 
-          <select
+          <input
             {...register('greetingStaff')}
             className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-          >
-            <option value="">Seçiniz</option>
-            <option value="Ahmet Yılmaz">Ahmet Yılmaz</option>
-            <option value="Mehmet Kaya">Mehmet Kaya</option>
-            <option value="Ayşe Demir">Ayşe Demir</option>
-          </select>
+            placeholder="Karşılama personeli"
+            type="text"
+          />
         </div>
 
         {/* Rehber Adı */}

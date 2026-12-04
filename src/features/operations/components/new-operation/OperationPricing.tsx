@@ -2,7 +2,10 @@ import { useFormContext } from 'react-hook-form'
 import type { NewOperationFormData } from './newOperationSchema'
 
 export default function OperationPricing() {
-  const { register } = useFormContext<NewOperationFormData>()
+  const {
+    register,
+    formState: { errors },
+  } = useFormContext<NewOperationFormData>()
 
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -31,6 +34,11 @@ export default function OperationPricing() {
             placeholder="0.00"
             className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
           />
+          {errors.price && (
+            <p className="mt-1 text-xs text-red-500">
+              {errors.price.message}
+            </p>
+          )}
         </div>
 
         {/* Para Birimi */}

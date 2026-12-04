@@ -89,7 +89,19 @@ export default function OperationsTable({
                 >
                   {/* DURUM */}
                   <td className="px-4 py-4">
-                    <span className="inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
+                    <span
+                      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${
+                        item.status === 'İptal'
+                          ? 'bg-red-50 text-red-700'
+                          : item.status === 'No Show'
+                            ? 'bg-rose-50 text-rose-700'
+                            : item.status === 'Tamamlandı'
+                              ? 'bg-emerald-50 text-emerald-700'
+                              : item.status === 'Devam Ediyor'
+                                ? 'bg-blue-50 text-blue-700'
+                                : 'bg-amber-50 text-amber-700'
+                      }`}
+                    >
                       {item.status}
                     </span>
                   </td>

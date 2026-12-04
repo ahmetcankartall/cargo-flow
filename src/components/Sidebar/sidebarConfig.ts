@@ -4,6 +4,7 @@ import {
   CarFront,
   Fuel,
   LayoutDashboard,
+  MapPin,
   MessageSquare,
   Plug,
   UserCircle,
@@ -24,7 +25,7 @@ export type SidebarMenuItem = {
   label: string
   icon: LucideIcon
   activePrefixes: string[]
-  items: Array<{ label: string; path: string }>
+  items: Array<{ label: string; path: string; icon?: LucideIcon }>
 }
 
 export type SidebarItem = SidebarLinkItem | SidebarMenuItem
@@ -53,7 +54,7 @@ export const sidebarSections: SidebarSection[] = [
           { label: 'Operasyon Güncel', path: '/operations/current' },
           { label: 'Operasyon', path: '/operations' },
           { label: 'Fiyat Listeleri', path: '/price-lists' },
-          { label: 'Yerler', path: '/locations' },
+          { label: 'Yerler', path: '/locations', icon: MapPin },
         ],
       },
     ],

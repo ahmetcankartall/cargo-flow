@@ -42,40 +42,51 @@ export default function OperationsCurrentTable({ data }: Props) {
           </thead>
 
           <tbody>
-            {data.map((item) => (
-              <tr
-                key={item.id}
-                className="border-b border-slate-100 last:border-b-0 hover:bg-slate-50"
-              >
-                <td className="px-4 py-4 text-sm font-medium text-slate-900">
-                  {item.customerName}
-                </td>
-
-                <td className="px-4 py-4 text-sm text-slate-600">
-                  {item.operationName}
-                </td>
-
-                <td className="px-4 py-4 text-sm text-slate-600">
-                  {item.operationType}
-                </td>
-
-                <td className="px-4 py-4 text-sm text-slate-600">
-                  {item.vehicleType}
-                </td>
-
-                <td className="px-4 py-4 text-sm font-medium text-slate-700">
-                  {item.vehiclePlate}
-                </td>
-
-                <td className="px-4 py-4 text-sm text-slate-600">
-                  {item.driverName}
-                </td>
-
-                <td className="px-4 py-4 text-sm text-slate-600">
-                  {item.subcontractor}
+            {data.length === 0 ? (
+              <tr>
+                <td
+                  className="px-4 py-10 text-center text-sm text-slate-500"
+                  colSpan={7}
+                >
+                  Seçili filtrelerle eşleşen operasyon bulunamadı.
                 </td>
               </tr>
-            ))}
+            ) : (
+              data.map((item) => (
+                <tr
+                  key={item.id}
+                  className="border-b border-slate-100 last:border-b-0 hover:bg-slate-50"
+                >
+                  <td className="px-4 py-4 text-sm font-medium text-slate-900">
+                    {item.customerName}
+                  </td>
+
+                  <td className="px-4 py-4 text-sm text-slate-600">
+                    {item.operationName}
+                  </td>
+
+                  <td className="px-4 py-4 text-sm text-slate-600">
+                    {item.operationType}
+                  </td>
+
+                  <td className="px-4 py-4 text-sm text-slate-600">
+                    {item.vehicleType || '-'}
+                  </td>
+
+                  <td className="px-4 py-4 text-sm font-medium text-slate-700">
+                    {item.vehiclePlate || '-'}
+                  </td>
+
+                  <td className="px-4 py-4 text-sm text-slate-600">
+                    {item.driverName || '-'}
+                  </td>
+
+                  <td className="px-4 py-4 text-sm text-slate-600">
+                    {item.subcontractor || '-'}
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>

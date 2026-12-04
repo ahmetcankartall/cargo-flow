@@ -1,45 +1,20 @@
-import {
-  useEffect,
-  useState,
-} from 'react'
+import { useEffect } from 'react'
 import { useFormContext } from 'react-hook-form'
 
 import type {
   NewOperationFormData,
 } from './newOperationSchema'
 
-import api from '../../../../lib/api'
+import type { OperationLookups } from '../../types'
+import { useOperationsLookups } from '../../api/operationQueries'
 
-interface Vehicle {
-  id: string
-  plate: string
-  vehicleType: string
-}
-
-interface VehiclesResponse {
-  success: boolean
-  data: Vehicle[]
-}
-
-interface Driver {
-  id: string
-  firstName: string
-  lastName: string
-}
-
-interface DriversResponse {
-  success: boolean
-  data: Driver[]
-}
-
-interface Subcontractor {
-  id: string
-  name: string
-}
-
-interface SubcontractorsResponse {
-  success: boolean
-  data: Subcontractor[]
+const EMPTY_LOOKUPS: Pick<
+  OperationLookups,
+  'vehicles' | 'drivers' | 'subcontractors'
+> = {
+  vehicles: [],
+  drivers: [],
+  subcontractors: [],
 }
 
 export default function OperationVehicle() {
@@ -52,6 +27,11 @@ export default function OperationVehicle() {
     useFormContext<NewOperationFormData>()
 
   const mode = watch('mode')
+  const {
+    data: lookups,
+    isLoading: lookupsLoading,
+    isError: lookupsError,
+  } = useOperationsLookups()
 
   const selectedVehicleId =
     watch('vehicleId')
@@ -65,132 +45,18 @@ export default function OperationVehicle() {
   const selectedVehiclePlate =
     watch('vehiclePlate')
 
-  const [vehicles, setVehicles] =
-    useState<Vehicle[]>([])
-
-  const [drivers, setDrivers] =
-    useState<Driver[]>([])
-
-  const [subcontractors, setSubcontractors] =
-    useState<Subcontractor[]>([])
-
-  const [
-    isVehiclesLoading,
-    setIsVehiclesLoading,
-  ] = useState(false)
-
-  const [
-    isDriversLoading,
-    setIsDriversLoading,
-  ] = useState(false)
-
-  const [
-    isSubcontractorsLoading,
-    setIsSubcontractorsLoading,
-  ] = useState(false)
-
-  // =====================================================
-  // ARAÇLARI GETİR
-  // =====================================================
-
-  useEffect(() => {
-    const fetchVehicles = async () => {
-      try {
-        setIsVehiclesLoading(true)
-
-        const response =
-          await api.get<VehiclesResponse>(
-            '/vehicles',
-          )
-
-        if (response.data.success) {
-          setVehicles(
-            response.data.data,
-          )
-        }
-      } catch (error) {
-        console.error(
-          'Araçlar alınamadı:',
-          error,
-        )
-      } finally {
-        setIsVehiclesLoading(false)
-      }
-    }
-
-    fetchVehicles()
-  }, [])
-
-  // =====================================================
-  // SÜRÜCÜLERİ GETİR
-  // =====================================================
-
-  useEffect(() => {
-    const fetchDrivers = async () => {
-      try {
-        setIsDriversLoading(true)
-
-        const response =
-          await api.get<DriversResponse>(
-            '/drivers',
-          )
-
-        if (response.data.success) {
-          setDrivers(
-            response.data.data,
-          )
-        }
-      } catch (error) {
-        console.error(
-          'Sürücüler alınamadı:',
-          error,
-        )
-      } finally {
-        setIsDriversLoading(false)
-      }
-    }
-
-    fetchDrivers()
-  }, [])
-
-  // =====================================================
-  // TAŞERONLARI GETİR
-  // =====================================================
-
-  useEffect(() => {
-    const fetchSubcontractors =
-      async () => {
-        try {
-          setIsSubcontractorsLoading(
-            true,
-          )
-
-          const response =
-            await api.get<SubcontractorsResponse>(
-              '/subcontractors',
-            )
-
-          if (
-            response.data.success
-          ) {
-            setSubcontractors(
-              response.data.data,
-            )
-          }
-        } catch (error) {
-          console.error(
-            'Taşeronlar alınamadı:',
-            error,
-          )
-        } finally {
-          setIsSubcontractorsLoading(
-            false,
-          )
-        }
-      }
-
-    fetchSubcontractors()
-  }, [])
+  const vehicles = lookups?.vehicles ?? EMPTY_LOOKUPS.vehicles
+  const drivers = lookups?.drivers ?? EMPTY_LOOKUPS.drivers
+  const subcontractors = lookups?.subcontractors ?? EMPTY_LOOKUPS.subcontractors
+  const vehicleOptions = vehicles
+  const driverOptions = drivers
+  const subcontractorOptions = subcontractors
+  const vehiclesLoading = lookupsLoading
+  const driversLoading = lookupsLoading
+  const subcontractorsLoading = lookupsLoading
+  const vehiclesError = lookupsError
+  const driversError = lookupsError
+  const subcontractorsError = lookupsError
 
   // =====================================================
   // ARAÇ SEÇİMİ
@@ -464,17 +330,20 @@ export default function OperationVehicle() {
                     'vehicleId',
                   )}
                   disabled={
-                    isVehiclesLoading
+                    vehiclesLoading ||
+                    vehiclesError
                   }
                   className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none transition focus:border-slate-400 disabled:cursor-not-allowed disabled:bg-slate-100"
                 >
                   <option value="">
-                    {isVehiclesLoading
+                    {vehiclesLoading
                       ? 'Araçlar yükleniyor...'
-                      : 'Araç seç'}
+                      : vehiclesError
+                        ? 'Araç listesi alınamadı'
+                        : 'Araç seç'}
                   </option>
 
-                  {vehicles.map(
+                  {vehicleOptions.map(
                     (vehicle) => (
                       <option
                         key={vehicle.id}
@@ -488,6 +357,12 @@ export default function OperationVehicle() {
                     ),
                   )}
                 </select>
+
+                {vehiclesError && (
+                  <p className="mt-1 text-xs text-red-500" role="alert">
+                    Araç listesi alınamadı. Formu kapatıp tekrar açarak yeniden deneyin.
+                  </p>
+                )}
 
                 {errors.vehicleId && (
                   <p className="mt-1 text-xs text-red-500">
@@ -563,17 +438,20 @@ export default function OperationVehicle() {
                   'driverId',
                 )}
                 disabled={
-                  isDriversLoading
+                  driversLoading ||
+                  driversError
                 }
                 className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none transition focus:border-slate-400 disabled:cursor-not-allowed disabled:bg-slate-100"
               >
                 <option value="">
-                  {isDriversLoading
+                  {driversLoading
                     ? 'Sürücüler yükleniyor...'
-                    : 'Sürücü seç'}
+                    : driversError
+                      ? 'Sürücü listesi alınamadı'
+                      : 'Sürücü seç'}
                 </option>
 
-                {drivers.map(
+                {driverOptions.map(
                   (driver) => (
                     <option
                       key={driver.id}
@@ -589,6 +467,12 @@ export default function OperationVehicle() {
                   ),
                 )}
               </select>
+
+              {driversError && (
+                <p className="mt-1 text-xs text-red-500" role="alert">
+                  Sürücü listesi alınamadı. Formu kapatıp tekrar açarak yeniden deneyin.
+                </p>
+              )}
 
               {errors.driverId && (
                 <p className="mt-1 text-xs text-red-500">
@@ -661,17 +545,20 @@ export default function OperationVehicle() {
                   'subcontractorId',
                 )}
                 disabled={
-                  isSubcontractorsLoading
+                  subcontractorsLoading ||
+                  subcontractorsError
                 }
                 className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none transition focus:border-slate-400 disabled:cursor-not-allowed disabled:bg-slate-100"
               >
                 <option value="">
-                  {isSubcontractorsLoading
+                  {subcontractorsLoading
                     ? 'Taşeronlar yükleniyor...'
-                    : 'Taşeron seç'}
+                    : subcontractorsError
+                      ? 'Taşeron listesi alınamadı'
+                      : 'Taşeron seç'}
                 </option>
 
-                {subcontractors.map(
+                {subcontractorOptions.map(
                   (
                     subcontractor,
                   ) => (
@@ -690,6 +577,12 @@ export default function OperationVehicle() {
                   ),
                 )}
               </select>
+
+              {subcontractorsError && (
+              <p className="mt-1 text-xs text-red-500" role="alert">
+                Taşeron listesi alınamadı. Formu kapatıp tekrar açarak yeniden deneyin.
+              </p>
+              )}
 
               {errors.subcontractorId && (
                 <p className="mt-1 text-xs text-red-500">
@@ -711,12 +604,19 @@ export default function OperationVehicle() {
 
               <input
                 type="number"
+                min="0"
+                step="0.01"
                 {...register(
                   'subcontractorPrice',
                 )}
                 placeholder="0"
                 className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none transition focus:border-slate-400"
               />
+              {errors.subcontractorPrice && (
+                <p className="mt-1 text-xs text-red-500">
+                  {errors.subcontractorPrice.message}
+                </p>
+              )}
             </div>
 
             {/* Para Birimi */}

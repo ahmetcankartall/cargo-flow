@@ -2,31 +2,17 @@ import {
   CalendarDays,
   MapPin,
 } from 'lucide-react'
-import {
-  useEffect,
-  useState,
-} from 'react'
+import { useEffect } from 'react'
 import { useFormContext } from 'react-hook-form'
 
 import type {
   NewOperationFormData,
 } from './newOperationSchema'
 
-import api from '../../../../lib/api'
+import type { OperationLookups } from '../../types'
+import { useOperationsLookups } from '../../api/operationQueries'
 
-interface Location {
-  id: string
-  name: string
-  address: string | null
-  city: string | null
-  district: string | null
-  type: string | null
-}
-
-interface LocationsResponse {
-  success: boolean
-  data: Location[]
-}
+const EMPTY_LOCATIONS: OperationLookups['locations'] = []
 
 export default function OperationRoute() {
   const {
@@ -36,14 +22,13 @@ export default function OperationRoute() {
     formState: { errors },
   } = useFormContext<NewOperationFormData>()
 
-  const [locations, setLocations] =
-    useState<Location[]>([])
-
-  const [isLocationsLoading, setIsLocationsLoading] =
-    useState(false)
-
-  const [isLocationsError, setIsLocationsError] =
-    useState(false)
+  const {
+    data: lookups,
+    isLoading: locationsLoading,
+    isError: locationsError,
+  } = useOperationsLookups()
+  const locations = lookups?.locations ?? EMPTY_LOCATIONS
+  const locationOptions = locations
 
   /*
    * Formdaki seçili lokasyon ID'leri
@@ -54,41 +39,7 @@ export default function OperationRoute() {
   const selectedEndLocationId =
     watch('endLocation')
 
-  /*
-   * Lokasyonları API'den çek
-   */
-  useEffect(() => {
-    const fetchLocations = async () => {
-      try {
-        setIsLocationsLoading(true)
-        setIsLocationsError(false)
-
-        const response =
-          await api.get<LocationsResponse>(
-            '/locations',
-          )
-
-        if (response.data.success) {
-          setLocations(
-            response.data.data,
-          )
-        } else {
-          setIsLocationsError(true)
-        }
-      } catch (error) {
-        console.error(
-          'Lokasyonlar alınamadı:',
-          error,
-        )
-
-        setIsLocationsError(true)
-      } finally {
-        setIsLocationsLoading(false)
-      }
-    }
-
-    fetchLocations()
-  }, [])
+  const startDate = watch('startDate')
 
   /*
    * EDIT modunda formdaki lokasyon ID'leri,
@@ -246,29 +197,29 @@ export default function OperationRoute() {
                     'startLocation',
                   )}
                   disabled={
-                    isLocationsLoading ||
-                    isLocationsError
+                    locationsLoading ||
+                    locationsError
                   }
                   className={`h-11 w-full appearance-none rounded-xl border bg-white pl-10 pr-3 text-sm outline-none transition ${
                     errors.startLocation
                       ? 'border-red-300 focus:border-red-400'
                       : 'border-slate-200 focus:border-slate-400'
                   } ${
-                    isLocationsLoading ||
-                    isLocationsError
+                    locationsLoading ||
+                    locationsError
                       ? 'cursor-not-allowed bg-slate-100'
                       : ''
                   }`}
                 >
                   <option value="">
-                    {isLocationsLoading
+                    {locationsLoading
                       ? 'Lokasyonlar yükleniyor...'
-                      : isLocationsError
+                      : locationsError
                         ? 'Lokasyonlar alınamadı'
                         : 'Yer seç'}
                   </option>
 
-                  {locations.map(
+                  {locationOptions.map(
                     (location) => (
                       <option
                         key={location.id}
@@ -343,29 +294,29 @@ export default function OperationRoute() {
                     'endLocation',
                   )}
                   disabled={
-                    isLocationsLoading ||
-                    isLocationsError
+                    locationsLoading ||
+                    locationsError
                   }
                   className={`h-11 w-full appearance-none rounded-xl border bg-white pl-10 pr-3 text-sm outline-none transition ${
                     errors.endLocation
                       ? 'border-red-300 focus:border-red-400'
                       : 'border-slate-200 focus:border-slate-400'
                   } ${
-                    isLocationsLoading ||
-                    isLocationsError
+                    locationsLoading ||
+                    locationsError
                       ? 'cursor-not-allowed bg-slate-100'
                       : ''
                   }`}
                 >
                   <option value="">
-                    {isLocationsLoading
+                    {locationsLoading
                       ? 'Lokasyonlar yükleniyor...'
-                      : isLocationsError
+                      : locationsError
                         ? 'Lokasyonlar alınamadı'
                         : 'Yer seç'}
                   </option>
 
-                  {locations.map(
+                  {locationOptions.map(
                     (location) => (
                       <option
                         key={location.id}
@@ -408,6 +359,7 @@ export default function OperationRoute() {
                 <input
                   type="date"
                   {...register('endDate')}
+                  min={startDate || undefined}
                   className={`h-11 w-full rounded-xl border bg-white pl-10 pr-3 text-sm outline-none transition ${
                     errors.endDate
                       ? 'border-red-300 focus:border-red-400'

@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import {
   FormProvider,
   useForm,
@@ -141,6 +141,7 @@ export default function NewOperationModal({
   mode = 'create',
   initialData,
 }: Props) {
+  const [saveError, setSaveError] = useState<string | null>(null)
   const methods = useForm<NewOperationFormData>({
     resolver: zodResolver(
       newOperationSchema,
@@ -186,8 +187,18 @@ export default function NewOperationModal({
   const onSubmit = async (
     data: NewOperationFormData,
   ) => {
-    await onSave(data)
-    onClose()
+    setSaveError(null)
+
+    try {
+      await onSave(data)
+      onClose()
+    } catch (error) {
+      setSaveError(
+        error instanceof Error
+          ? error.message
+          : 'Operasyon kaydedilemedi. Lütfen tekrar deneyin.',
+      )
+    }
   }
 
   const isEditMode =
@@ -199,7 +210,12 @@ export default function NewOperationModal({
         onSubmit={handleSubmit(onSubmit)}
         className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
       >
-        <div className="max-h-[90vh] w-full max-w-5xl overflow-y-auto rounded-2xl bg-white shadow-xl">
+        <div
+          aria-labelledby="operation-modal-title"
+          aria-modal="true"
+          className="max-h-[90vh] w-full max-w-5xl overflow-y-auto rounded-2xl bg-white shadow-xl"
+          role="dialog"
+        >
 
           {/* =====================================================
               BAŞLIK
@@ -207,7 +223,7 @@ export default function NewOperationModal({
 
           <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white px-6 py-4">
             <div>
-              <h2 className="text-lg font-semibold text-slate-900">
+              <h2 className="text-lg font-semibold text-slate-900" id="operation-modal-title">
                 {isEditMode
                   ? 'Operasyonu Düzenle'
                   : 'Yeni Operasyon'}
@@ -265,6 +281,15 @@ export default function NewOperationModal({
                 <p className="text-sm font-medium text-red-700">
                   Lütfen zorunlu alanları kontrol edin.
                 </p>
+              </div>
+            )}
+
+            {saveError && (
+              <div
+                className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+                role="alert"
+              >
+                {saveError}
               </div>
             )}
 

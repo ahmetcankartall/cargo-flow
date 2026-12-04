@@ -2,7 +2,7 @@ import { useFormContext } from 'react-hook-form'
 
 import type { NewOperationFormData } from './newOperationSchema'
 
-import { useCustomers } from '../../../customers/api/customerQueries'
+import { useOperationsLookups } from '../../api/operationQueries'
 
 export default function TransferInformation() {
   const {
@@ -11,10 +11,11 @@ export default function TransferInformation() {
   } = useFormContext<NewOperationFormData>()
 
   const {
-    data: customers = [],
+    data: lookups,
     isLoading: isCustomersLoading,
     isError: isCustomersError,
-  } = useCustomers()
+  } = useOperationsLookups()
+  const customerOptions = lookups?.customers ?? []
 
   return (
     <section>
@@ -32,7 +33,9 @@ export default function TransferInformation() {
 
           <select
             {...register('customer')}
-            disabled={isCustomersLoading}
+            disabled={
+              (isCustomersLoading || isCustomersError)
+            }
             className={`h-11 w-full rounded-xl border bg-white px-3 text-sm outline-none transition ${
               errors.customer
                 ? 'border-red-300 focus:border-red-400'
@@ -51,7 +54,7 @@ export default function TransferInformation() {
                   : 'Müşteri seç'}
             </option>
 
-            {customers.map((customer) => (
+            {customerOptions.map((customer) => (
               <option
                 key={customer.id}
                 value={customer.id}

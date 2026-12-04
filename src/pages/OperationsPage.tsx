@@ -1,290 +1,128 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import {
+  Download,
+  Plus,
+  RefreshCw,
+  Search,
+} from 'lucide-react'
 
 import type { CurrentOperation } from '../features/operations/types'
 import type { NewOperationFormData } from '../features/operations/components/new-operation/newOperationSchema'
-
-import OperationDetailModal from '../features/operations/components/OperationDetailModal'
-import NewOperationModal from '../features/operations/components/new-operation/NewOperationModal'
-import OperationsTable from '../features/operations/components/OperationsTable'
-
 import {
   mapFormDataToOperationPayload,
   mapOperationDetailToFormData,
+  useCreateOperation,
   useDeleteOperation,
   useOperation,
+  useOperations,
   useUpdateOperation,
 } from '../features/operations/api/operationQueries'
+import OperationDetailModal from '../features/operations/components/OperationDetailModal'
+import OperationsTable from '../features/operations/components/OperationsTable'
+import NewOperationModal from '../features/operations/components/new-operation/NewOperationModal'
+import { useOperationsDemoStore } from '../features/operations/store/useOperationsDemoStore'
 
-import api from '../lib/api'
+const OPERATION_STATUSES = [
+  'Talep',
+  'Rezervasyon',
+  'Planlandı',
+  'Bekliyor',
+  'Devam Ediyor',
+  'Tamamlandı',
+  'İptal',
+  'No Show',
+]
 
-import {
-  CalendarDays,
-  Download,
-  Filter,
-  MoreHorizontal,
-  Plus,
-  RefreshCw,
-  Truck,
-  UserPlus,
-} from 'lucide-react'
+function matchesSearch(operation: CurrentOperation, search: string) {
+  const searchFields = [
+    operation.customerName,
+    operation.operationName,
+    operation.operationType,
+    operation.reference ?? '',
+    operation.mainPassenger,
+    operation.driverName ?? '',
+    operation.vehiclePlate ?? '',
+  ]
+
+  return searchFields.some((value) =>
+    value.toLocaleLowerCase('tr-TR').includes(search),
+  )
+}
+
+function formatApiError(error: unknown, fallback: string) {
+  return error instanceof Error ? error.message : fallback
+}
 
 export default function OperationsPage() {
-  const [isMoreOpen, setIsMoreOpen] = useState(false)
-
   const [selectedOperation, setSelectedOperation] =
     useState<CurrentOperation | null>(null)
-
-  const [isNewOperationOpen, setIsNewOperationOpen] =
-    useState(false)
-
-  const [operations, setOperations] =
-    useState<CurrentOperation[]>([])
-
+  const [isNewOperationOpen, setIsNewOperationOpen] = useState(false)
   const [editingOperationId, setEditingOperationId] =
     useState<string | null>(null)
+  const [search, setSearch] = useState('')
+  const [status, setStatus] = useState('all')
+  const [startDate, setStartDate] = useState('')
+  const [endDate, setEndDate] = useState('')
+  const [actionError, setActionError] = useState<string | null>(null)
 
+  const {
+    data: operations = [],
+    isLoading,
+    isFetching,
+    isError,
+    isDemoMode,
+    error,
+    refetch,
+  } = useOperations()
+  const resetDemoOperations = useOperationsDemoStore(
+    (state) => state.resetOperations,
+  )
   const {
     data: operationDetail,
     isLoading: isOperationDetailLoading,
+    isError: isOperationDetailError,
+    error: operationDetailError,
   } = useOperation(editingOperationId)
 
-  const updateOperationMutation =
-    useUpdateOperation()
+  const createOperationMutation = useCreateOperation()
+  const updateOperationMutation = useUpdateOperation()
+  const deleteOperationMutation = useDeleteOperation()
 
-  const deleteOperationMutation =
-    useDeleteOperation()
+  const normalizedSearch = search.trim().toLocaleLowerCase('tr-TR')
+  const filteredOperations = operations.filter((operation) => {
+    const operationDate = operation.date.slice(0, 10)
+    const matchesStatus = status === 'all' || operation.status === status
+    const matchesStart = !startDate || operationDate >= startDate
+    const matchesEnd = !endDate || operationDate <= endDate
 
-  const fetchOperations = async () => {
-    try {
-      const response = await api.get<{
-        success: boolean
-        data: CurrentOperation[]
-      }>('/operations')
+    return (
+      matchesStatus &&
+      matchesStart &&
+      matchesEnd &&
+      matchesSearch(operation, normalizedSearch)
+    )
+  })
 
-      setOperations(response.data.data)
-    } catch (error) {
-      console.error(
-        'Operasyonlar alınamadı:',
-        error,
-      )
-    }
+  const handleSaveOperation = async (data: NewOperationFormData) => {
+    const payload = mapFormDataToOperationPayload(data, 'Planlandı')
+    await createOperationMutation.mutateAsync(payload)
   }
 
-  useEffect(() => {
-    fetchOperations()
-  }, [])
-
-  const handleSaveOperation = async (
-    data: NewOperationFormData,
-  ) => {
-    try {
-      console.log(
-        'FORM DATA:',
-        JSON.stringify(data, null, 2),
-      )
-
-      const payload = {
-        customerId: data.customer,
-
-        operationType: data.operationType,
-        operationName: data.operationName,
-        reference: data.reference,
-        operationCode: data.operationCode,
-        operationGroup: data.operationGroup,
-
-        startDate: data.startDate,
-        startTime: data.startTime,
-
-        startLocationId:
-          data.startLocation || null,
-
-        stop: data.stop,
-
-        endLocationId:
-          data.endLocation || null,
-
-        endDate: data.endDate,
-        endTime: data.endTime,
-
-        mode: data.mode,
-
-        vehicleId:
-          data.mode === 'vehicle'
-            ? data.vehicleId || null
-            : null,
-
-        driverId:
-          data.driverId || null,
-
-        subcontractorId:
-          data.mode === 'subcontractor'
-            ? data.subcontractorId || null
-            : null,
-
-        subcontractorPrice:
-          data.mode === 'subcontractor'
-            ? Number(
-                data.subcontractorPrice,
-              ) || null
-            : null,
-
-        subcontractorCurrency:
-          data.mode === 'subcontractor'
-            ? data.currency
-            : null,
-
-        price:
-          Number(data.price) || null,
-
-        priceCurrency:
-          data.priceCurrency,
-
-        paymentType:
-          data.paymentType,
-
-        description:
-          data.description,
-
-        driverNote:
-          data.driverNote,
-
-        meetingPoint:
-          data.meetingPoint,
-
-        flightTime:
-          data.flightTime || null,
-
-        flightCode:
-          data.flightCode,
-
-        flightDirection:
-          data.flightDirection || null,
-
-        flightTerminal:
-          data.flightTerminal,
-
-        greetingStaff:
-          data.greetingStaff,
-
-        guideName:
-          data.guideName,
-
-        guidePhone:
-          data.guidePhone,
-
-        commissionAccountName:
-          data.commissionAccount,
-
-        commissionPrice:
-          Number(
-            data.commissionPrice,
-          ) || null,
-
-        commissionCurrency:
-          data.commissionCurrency || null,
-
-        status: 'Planlandı',
-
-        passengers:
-          data.passengers,
-
-        extraServices:
-          data.extraServices.map(
-            (service) => ({
-              serviceName:
-                service.serviceName,
-
-              price:
-                Number(service.price) ||
-                null,
-
-              currency:
-                service.currency,
-
-              supplier:
-                service.supplier,
-
-              costPrice:
-                Number(
-                  service.costPrice,
-                ) || null,
-
-              costCurrency:
-                service.costCurrency,
-            }),
-          ),
-      }
-
-      console.log(
-        'OPERATION PAYLOAD:',
-        JSON.stringify(
-          payload,
-          null,
-          2,
-        ),
-      )
-
-      await api.post(
-        '/operations',
-        payload,
-      )
-
-      await fetchOperations()
-
-      setIsNewOperationOpen(false)
-    } catch (error) {
-      console.error(
-        'Operasyon kaydedilemedi:',
-        error,
-      )
+  const handleUpdateOperation = async (data: NewOperationFormData) => {
+    if (!editingOperationId || !operationDetail) {
+      throw new Error('Düzenlenecek operasyon bilgisi bulunamadı.')
     }
+
+    await updateOperationMutation.mutateAsync({
+      id: editingOperationId,
+      payload: mapFormDataToOperationPayload(
+        data,
+        operationDetail.status,
+      ),
+    })
   }
 
-  const handleUpdateOperation = async (
-    data: NewOperationFormData,
-  ) => {
-    if (
-      !editingOperationId ||
-      !operationDetail
-    ) {
-      return
-    }
-
-    try {
-      const payload =
-        mapFormDataToOperationPayload(
-          data,
-          operationDetail.status,
-        )
-
-      console.log(
-        'UPDATE OPERATION PAYLOAD:',
-        JSON.stringify(
-          payload,
-          null,
-          2,
-        ),
-      )
-
-      await updateOperationMutation.mutateAsync({
-        id: editingOperationId,
-        payload,
-      })
-
-      await fetchOperations()
-    } catch (error) {
-      console.error(
-        'Operasyon güncellenemedi:',
-        error,
-      )
-
-      throw error
-    }
-  }
-
-  const handleDeleteOperation = async (
-    operation: CurrentOperation,
-  ) => {
+  const handleDeleteOperation = async (operation: CurrentOperation) => {
     const confirmed = window.confirm(
       `"${operation.operationName}" operasyonunu silmek istediğinize emin misiniz?`,
     )
@@ -293,226 +131,307 @@ export default function OperationsPage() {
       return
     }
 
+    setActionError(null)
+
     try {
-      await deleteOperationMutation.mutateAsync(
-        operation.id,
-      )
-
-      await fetchOperations()
-    } catch (error) {
-      console.error(
-        'Operasyon silinemedi:',
-        error,
-      )
-
-      window.alert(
-        'Operasyon silinemedi. Lütfen tekrar deneyin.',
+      await deleteOperationMutation.mutateAsync(operation.id)
+    } catch (deleteError) {
+      setActionError(
+        formatApiError(
+          deleteError,
+          'Operasyon silinemedi. Lütfen tekrar deneyin.',
+        ),
       )
     }
   }
 
+  const handleExport = () => {
+    const headers = [
+      'Durum',
+      'Tarih',
+      'Saat',
+      'Müşteri',
+      'Operasyon',
+      'Tür',
+      'Yolcu',
+      'Araç',
+      'Sürücü',
+      'Fiyat',
+      'Para Birimi',
+    ]
+    const rows = filteredOperations.map((operation) => [
+      operation.status,
+      operation.date,
+      operation.time,
+      operation.customerName,
+      operation.operationName,
+      operation.operationType,
+      String(operation.passengerCount),
+      operation.vehiclePlate ?? '',
+      operation.driverName ?? '',
+      String(operation.price ?? ''),
+      operation.priceCurrency,
+    ])
+    const csv = [headers, ...rows]
+      .map((row) =>
+        row
+          .map((value) => `"${value.replace(/"/g, '""')}"`)
+          .join(','),
+      )
+      .join('\r\n')
+    const url = URL.createObjectURL(
+      new Blob([`\uFEFF${csv}`], {
+        type: 'text/csv;charset=utf-8',
+      }),
+    )
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'operasyonlar.csv'
+    link.click()
+    link.remove()
+    window.setTimeout(() => URL.revokeObjectURL(url), 0)
+  }
+
   return (
-    <div className="min-h-full bg-slate-50 p-4 md:p-6 lg:p-8">
-      <div className="mx-auto max-w-[1600px]">
-
-        {/* Sayfa başlığı */}
-        <div className="mb-6">
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Operasyonlar
-          </h1>
-
-          <p className="mt-1 text-sm text-slate-500">
-            Transfer operasyonlarının günlük yönetimi
-          </p>
+    <div className="min-h-full bg-slate-50 p-4 md:p-6">
+      <div className="mx-auto max-w-[1600px] space-y-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+              Operasyonlar
+            </h1>
+            <p className="mt-1 text-sm text-slate-500">
+              Transfer operasyonlarını arayın, yönetin ve güncel tutun.
+            </p>
+          </div>
+          <button
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 text-sm font-medium text-white transition hover:bg-slate-700"
+            onClick={() => setIsNewOperationOpen(true)}
+            type="button"
+          >
+            <Plus className="h-4 w-4" />
+            Yeni Operasyon
+          </button>
         </div>
 
-        {/* Ana içerik */}
-        <div className="grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
-
-          {/* Sol işlem paneli */}
-          <aside className="h-fit rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
-            <div className="space-y-1">
-
-              {/* Tarih */}
-              <button
-                type="button"
-                className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
-              >
-                <CalendarDays size={17} />
-                <span>Tarih</span>
-              </button>
-
-              {/* Toplam İş */}
-              <button
-                type="button"
-                className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
-              >
-                <Truck size={17} />
-                <span>Toplam İş</span>
-              </button>
-
-              {/* Yenileme */}
-              <button
-                type="button"
-                onClick={fetchOperations}
-                className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
-              >
-                <RefreshCw size={17} />
-                <span>Yenileme</span>
-              </button>
-
-              {/* Filtreleme */}
-              <button
-                type="button"
-                className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
-              >
-                <Filter size={17} />
-                <span>Filtreleme</span>
-              </button>
-
-              {/* Yeni Operasyon */}
-              <button
-                type="button"
-                onClick={() =>
-                  setIsNewOperationOpen(true)
-                }
-                className="flex w-full items-center gap-3 rounded-xl bg-slate-900 px-3 py-2.5 text-sm font-medium text-white transition hover:bg-slate-800"
-              >
-                <Plus size={17} />
-                <span>Yeni Operasyon</span>
-              </button>
-
-              {/* Araç Atama */}
-              <button
-                type="button"
-                className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
-              >
-                <UserPlus size={17} />
-                <span>Araç Atama</span>
-              </button>
-
-              {/* Dışa Aktarma */}
-              <button
-                type="button"
-                className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
-              >
-                <Download size={17} />
-                <span>Dışa Aktarma</span>
-              </button>
-
-              {/* Daha Fazla */}
-              <button
-                type="button"
-                onClick={() =>
-                  setIsMoreOpen(
-                    (current) => !current,
-                  )
-                }
-                className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
-              >
-                <MoreHorizontal size={17} />
-                <span>Daha Fazla</span>
-              </button>
-
-              {/* Daha Fazla alt menüsü */}
-              {isMoreOpen && (
-                <div className="ml-4 space-y-1 border-l border-slate-200 pl-3">
-
-                  <button
-                    type="button"
-                    className="flex w-full items-center rounded-lg px-3 py-2 text-sm text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
-                  >
-                    Yolcu Ara
-                  </button>
-
-                  <button
-                    type="button"
-                    className="flex w-full items-center rounded-lg px-3 py-2 text-sm text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
-                  >
-                    Çoklu UETDS
-                  </button>
-
-                  <button
-                    type="button"
-                    className="flex w-full items-center rounded-lg px-3 py-2 text-sm text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
-                  >
-                    E-Posta Gönder
-                  </button>
-
-                  <button
-                    type="button"
-                    className="flex w-full items-center rounded-lg px-3 py-2 text-sm text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
-                  >
-                    İçe Aktar
-                  </button>
-
-                </div>
-              )}
-            </div>
-          </aside>
-
-          {/* Sağ operasyon tablosu */}
-          <section className="min-w-0">
-            <OperationsTable
-              data={operations}
-              onView={setSelectedOperation}
-              onEdit={(operation) => {
-                setEditingOperationId(
-                  operation.id,
-                )
+        {isDemoMode && (
+          <div className="flex flex-col gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between">
+            <p>
+              Demo modu açık. Değişiklikler bu tarayıcıda saklanır; gerçek
+              veritabanına gönderilmez.
+            </p>
+            <button
+              className="shrink-0 rounded-md border border-amber-300 bg-white px-3 py-1.5 text-xs font-medium hover:bg-amber-100"
+              onClick={() => {
+                resetDemoOperations()
+                void refetch()
               }}
-              onDelete={handleDeleteOperation}
+              type="button"
+            >
+              Demo verilerini sıfırla
+            </button>
+          </div>
+        )}
+
+        <section
+          aria-label="Operasyon filtreleri"
+          className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm md:grid-cols-2 xl:grid-cols-[minmax(220px,1.5fr)_minmax(150px,1fr)_minmax(145px,1fr)_minmax(145px,1fr)_auto]"
+        >
+          <label className="relative block">
+            <span className="sr-only">Operasyonlarda ara</span>
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input
+              aria-label="Operasyonlarda ara"
+              className="h-10 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-sm outline-none transition focus:border-blue-500"
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Müşteri, yolcu, operasyon ara..."
+              type="search"
+              value={search}
             />
-          </section>
+          </label>
+
+          <label>
+            <span className="sr-only">Operasyon durumu</span>
+            <select
+              aria-label="Operasyon durumu"
+              className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-blue-500"
+              onChange={(event) => setStatus(event.target.value)}
+              value={status}
+            >
+              <option value="all">Tüm Durumlar</option>
+              {OPERATION_STATUSES.map((operationStatus) => (
+                <option key={operationStatus} value={operationStatus}>
+                  {operationStatus}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label>
+            <span className="sr-only">Başlangıç tarihi</span>
+            <input
+              aria-label="Başlangıç tarihi"
+              className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-blue-500"
+              max={endDate || undefined}
+              onChange={(event) => setStartDate(event.target.value)}
+              type="date"
+              value={startDate}
+            />
+          </label>
+
+          <label>
+            <span className="sr-only">Bitiş tarihi</span>
+            <input
+              aria-label="Bitiş tarihi"
+              className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-blue-500"
+              min={startDate || undefined}
+              onChange={(event) => setEndDate(event.target.value)}
+              type="date"
+              value={endDate}
+            />
+          </label>
+
+          <div className="flex items-center justify-between gap-2 md:col-span-2 xl:col-span-1">
+            <button
+              className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+              disabled={isFetching}
+              onClick={() => {
+                void refetch()
+              }}
+              type="button"
+            >
+              <RefreshCw
+                className={`h-4 w-4 ${isFetching ? 'animate-spin' : ''}`}
+              />
+              Yenile
+            </button>
+            <button
+              className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={filteredOperations.length === 0}
+              onClick={handleExport}
+              type="button"
+            >
+              <Download className="h-4 w-4" />
+              CSV
+            </button>
+          </div>
+        </section>
+
+        <div className="flex items-center justify-between text-sm text-slate-500">
+          <span>{filteredOperations.length} operasyon</span>
+          {isFetching && (
+            <span aria-live="polite">Güncelleniyor...</span>
+          )}
         </div>
 
-        {/* Operasyon Detay */}
-        {selectedOperation && (
-          <OperationDetailModal
-            operation={selectedOperation}
-            onClose={() =>
-              setSelectedOperation(null)
-            }
+        {actionError && (
+          <div
+            className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+            role="alert"
+          >
+            {actionError}
+          </div>
+        )}
+
+        {isLoading ? (
+          <div className="rounded-xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
+            Operasyonlar yükleniyor...
+          </div>
+        ) : isError ? (
+          <div className="rounded-xl border border-red-200 bg-red-50 p-6">
+            <p className="text-sm font-medium text-red-700">
+              Operasyonlar alınamadı.
+            </p>
+            <p className="mt-1 text-sm text-red-600">
+              {formatApiError(error, 'Backend bağlantısını kontrol edin.')}
+            </p>
+            <button
+              className="mt-4 rounded-lg bg-red-700 px-4 py-2 text-sm font-medium text-white hover:bg-red-800"
+              onClick={() => {
+                void refetch()
+              }}
+              type="button"
+            >
+              Tekrar dene
+            </button>
+          </div>
+        ) : (
+          <OperationsTable
+            data={filteredOperations}
+            onDelete={handleDeleteOperation}
+            onEdit={(operation) => {
+              setActionError(null)
+              setEditingOperationId(operation.id)
+            }}
+            onView={setSelectedOperation}
           />
         )}
 
-        {/* Yeni Operasyon */}
+        {selectedOperation && (
+          <OperationDetailModal
+            onClose={() => setSelectedOperation(null)}
+            operation={selectedOperation}
+          />
+        )}
+
         {isNewOperationOpen && (
           <NewOperationModal
-            onClose={() =>
-              setIsNewOperationOpen(false)
-            }
+            onClose={() => setIsNewOperationOpen(false)}
             onSave={handleSaveOperation}
           />
         )}
 
-        {/* Operasyon Düzenleme yükleniyor */}
-        {editingOperationId &&
-          isOperationDetailLoading && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40">
-              <div className="rounded-xl bg-white px-6 py-4 shadow-xl">
-                <p className="text-sm font-medium text-slate-700">
-                  Operasyon bilgileri yükleniyor...
-                </p>
-              </div>
+        {editingOperationId && isOperationDetailLoading && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+            <div
+              aria-live="polite"
+              className="rounded-xl bg-white px-6 py-4 text-sm text-slate-700 shadow-xl"
+              role="status"
+            >
+              Operasyon bilgileri yükleniyor...
             </div>
-          )}
+          </div>
+        )}
 
-        {/* Operasyon Düzenleme */}
-        {editingOperationId &&
-          operationDetail && (
-            <NewOperationModal
-              mode="edit"
-              initialData={mapOperationDetailToFormData(
-                operationDetail,
-              )}
-              onClose={() =>
-                setEditingOperationId(null)
-              }
-              onSave={handleUpdateOperation}
-            />
-          )}
+        {editingOperationId && isOperationDetailError && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+            <div
+              aria-labelledby="operation-edit-error-title"
+              aria-modal="true"
+              className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl"
+              role="alertdialog"
+            >
+              <h2
+                className="font-semibold text-red-700"
+                id="operation-edit-error-title"
+              >
+                Operasyon bilgileri alınamadı
+              </h2>
+              <p className="mt-2 text-sm text-slate-600">
+                {formatApiError(
+                  operationDetailError,
+                  'Lütfen tekrar deneyin.',
+                )}
+              </p>
+              <button
+                className="mt-5 rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                onClick={() => setEditingOperationId(null)}
+                type="button"
+              >
+                Kapat
+              </button>
+            </div>
+          </div>
+        )}
 
+        {editingOperationId && operationDetail && (
+          <NewOperationModal
+            initialData={mapOperationDetailToFormData(operationDetail)}
+            mode="edit"
+            onClose={() => setEditingOperationId(null)}
+            onSave={handleUpdateOperation}
+          />
+        )}
       </div>
     </div>
   )

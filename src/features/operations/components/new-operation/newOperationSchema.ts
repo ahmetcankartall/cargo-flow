@@ -1,8 +1,15 @@
 import { z } from 'zod'
 
+const optionalNonNegativeAmount = z.string().refine(
+  (value) =>
+    value.trim() === '' ||
+    (Number.isFinite(Number(value)) && Number(value) >= 0),
+  'Tutar sıfır veya daha büyük olmalıdır.',
+)
+
 const passengerSchema = z.object({
-  firstName: z.string(),
-  lastName: z.string(),
+  firstName: z.string().trim().min(1, 'Yolcu adı girilmelidir.'),
+  lastName: z.string().trim().min(1, 'Yolcu soyadı girilmelidir.'),
   phone: z.string(),
   gender: z.string(),
   nationality: z.string(),
@@ -14,11 +21,11 @@ const passengerSchema = z.object({
 })
 
 const extraServiceSchema = z.object({
-  serviceName: z.string(),
-  price: z.string(),
+  serviceName: z.string().trim().min(1, 'Hizmet adı girilmelidir.'),
+  price: optionalNonNegativeAmount,
   currency: z.string(),
   supplier: z.string(),
-  costPrice: z.string(),
+  costPrice: optionalNonNegativeAmount,
   costCurrency: z.string(),
 })
 
@@ -125,7 +132,7 @@ export const newOperationSchema = z.object({
 
   subcontractorId: z.string(),
 
-  subcontractorPrice: z.string(),
+  subcontractorPrice: optionalNonNegativeAmount,
 
   currency: z.string(),
 
@@ -133,7 +140,7 @@ export const newOperationSchema = z.object({
   // FİYAT
   // =========================================================
 
-  price: z.string(),
+  price: optionalNonNegativeAmount,
 
   priceCurrency: z.string(),
 
@@ -177,7 +184,7 @@ export const newOperationSchema = z.object({
 
   commissionAccount: z.string(),
 
-  commissionPrice: z.string(),
+  commissionPrice: optionalNonNegativeAmount,
 
   commissionCurrency: z.string(),
 
@@ -188,6 +195,33 @@ export const newOperationSchema = z.object({
   extraServices: z.array(
     extraServiceSchema,
   ),
+}).superRefine((data, context) => {
+  if (
+    data.startDate &&
+    data.endDate &&
+    data.endDate < data.startDate
+  ) {
+    context.addIssue({
+      code: 'custom',
+      message: 'Bitiş tarihi başlangıç tarihinden önce olamaz.',
+      path: ['endDate'],
+    })
+  }
+
+  if (
+    data.startDate &&
+    data.endDate &&
+    data.startTime &&
+    data.endTime &&
+    data.endDate === data.startDate &&
+    data.endTime < data.startTime
+  ) {
+    context.addIssue({
+      code: 'custom',
+      message: 'Bitiş saati başlangıç saatinden önce olamaz.',
+      path: ['endTime'],
+    })
+  }
 })
 
 export type NewOperationFormData =
