@@ -182,28 +182,28 @@ function PriceListModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4 backdrop-blur-sm">
       <section
         aria-labelledby="price-list-modal-title"
         aria-modal="true"
-        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl border border-[#333a56] bg-[#252a41] shadow-2xl"
+        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-2xl"
         role="dialog"
       >
-        <div className="flex items-center justify-between border-b border-[#333a56] px-6 py-4">
+        <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
           <div>
             <h2
-              className="text-lg font-semibold text-white"
+              className="text-lg font-semibold text-slate-900"
               id="price-list-modal-title"
             >
               {initialData ? 'Fiyat Listesini Düzenle' : 'Yeni Fiyat Listesi'}
             </h2>
-            <p className="mt-1 text-sm text-slate-400">
+            <p className="mt-1 text-sm text-slate-500">
               Fiyat listesi bilgilerini girin.
             </p>
           </div>
           <button
             aria-label="Modalı kapat"
-            className="rounded-lg p-2 text-slate-400 transition hover:bg-[#1e2235] hover:text-white"
+            className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-900"
             onClick={onClose}
             type="button"
           >
@@ -213,16 +213,16 @@ function PriceListModal({
 
         <form noValidate onSubmit={handleSubmit}>
           <div className="grid gap-4 p-6 sm:grid-cols-2">
-            <label className="space-y-1.5 text-sm text-slate-300">
+            <label className="space-y-1.5 text-sm text-slate-700">
               <span>Liste Adı</span>
               <input
                 autoComplete="off"
                 aria-describedby={errors.listName ? 'list-name-error' : undefined}
                 aria-invalid={Boolean(errors.listName)}
-                className={`h-10 w-full rounded-lg border bg-[#1e2235] px-3 text-white outline-none transition placeholder:text-slate-500 ${
+                className={`h-10 w-full rounded-lg border bg-white px-3 text-slate-900 outline-none transition placeholder:text-slate-400 ${
                   errors.listName
                     ? 'border-red-500 focus:border-red-500'
-                    : 'border-[#333a56] focus:border-slate-500'
+                    : 'border-slate-200 focus:border-slate-400'
                 }`}
                 name="listName"
                 onChange={(event) => updateField('listName', event.target.value)}
@@ -235,15 +235,15 @@ function PriceListModal({
               )}
             </label>
 
-            <label className="space-y-1.5 text-sm text-slate-300">
+            <label className="space-y-1.5 text-sm text-slate-700">
               <span>Liste Türü</span>
               <select
                 aria-describedby={errors.listType ? 'list-type-error' : undefined}
                 aria-invalid={Boolean(errors.listType)}
-                className={`h-10 w-full rounded-lg border bg-[#1e2235] px-3 text-white outline-none ${
+                className={`h-10 w-full rounded-lg border bg-white px-3 text-slate-900 outline-none ${
                   errors.listType
                     ? 'border-red-500 focus:border-red-500'
-                    : 'border-[#333a56] focus:border-slate-500'
+                    : 'border-slate-200 focus:border-slate-400'
                 }`}
                 name="listType"
                 onChange={(event) => {
@@ -268,16 +268,16 @@ function PriceListModal({
               )}
             </label>
 
-            <label className="space-y-1.5 text-sm text-slate-300">
+            <label className="space-y-1.5 text-sm text-slate-700">
               <span>Firma</span>
               <input
                 aria-describedby={errors.companyList ? 'company-error' : undefined}
                 aria-invalid={Boolean(errors.companyList)}
                 autoComplete="organization"
-                className={`h-10 w-full rounded-lg border bg-[#1e2235] px-3 text-white outline-none transition placeholder:text-slate-500 ${
+                className={`h-10 w-full rounded-lg border bg-white px-3 text-slate-900 outline-none transition placeholder:text-slate-400 ${
                   errors.companyList
                     ? 'border-red-500 focus:border-red-500'
-                    : 'border-[#333a56] focus:border-slate-500'
+                    : 'border-slate-200 focus:border-slate-400'
                 }`}
                 name="companyList"
                 onChange={(event) =>
@@ -292,16 +292,16 @@ function PriceListModal({
               )}
             </label>
 
-            <label className="space-y-1.5 text-sm text-slate-300">
+            <label className="space-y-1.5 text-sm text-slate-700">
               <span>Fiyatlar (₺)</span>
               <input
                 aria-label="Fiyatlar"
                 aria-describedby={errors.price ? 'prices-error' : undefined}
                 aria-invalid={Boolean(errors.price)}
-                className={`h-10 w-full rounded-lg border bg-[#1e2235] px-3 text-white outline-none transition placeholder:text-slate-500 ${
+                className={`h-10 w-full rounded-lg border bg-white px-3 text-slate-900 outline-none transition placeholder:text-slate-400 ${
                   errors.price
                     ? 'border-red-500 focus:border-red-500'
-                    : 'border-[#333a56] focus:border-slate-500'
+                    : 'border-slate-200 focus:border-slate-400'
                 }`}
                 name="price"
                 onChange={(event) =>
@@ -321,15 +321,15 @@ function PriceListModal({
               )}
             </label>
 
-            <label className="space-y-1.5 text-sm text-slate-300">
+            <label className="space-y-1.5 text-sm text-slate-700">
               <span>Başlangıç Tarihi</span>
               <input
                 aria-describedby={errors.startDate ? 'start-date-error' : undefined}
                 aria-invalid={Boolean(errors.startDate)}
-                className={`h-10 w-full rounded-lg border bg-[#1e2235] px-3 text-white outline-none ${
+                className={`h-10 w-full rounded-lg border bg-white px-3 text-slate-900 outline-none ${
                   errors.startDate
                     ? 'border-red-500 focus:border-red-500'
-                    : 'border-[#333a56] focus:border-slate-500'
+                    : 'border-slate-200 focus:border-slate-400'
                 }`}
                 name="startDate"
                 onChange={(event) =>
@@ -345,15 +345,15 @@ function PriceListModal({
               )}
             </label>
 
-            <label className="space-y-1.5 text-sm text-slate-300">
+            <label className="space-y-1.5 text-sm text-slate-700">
               <span>Bitiş Tarihi</span>
               <input
                 aria-describedby={errors.endDate ? 'end-date-error' : undefined}
                 aria-invalid={Boolean(errors.endDate)}
-                className={`h-10 w-full rounded-lg border bg-[#1e2235] px-3 text-white outline-none ${
+                className={`h-10 w-full rounded-lg border bg-white px-3 text-slate-900 outline-none ${
                   errors.endDate
                     ? 'border-red-500 focus:border-red-500'
-                    : 'border-[#333a56] focus:border-slate-500'
+                    : 'border-slate-200 focus:border-slate-400'
                 }`}
                 name="endDate"
                 onChange={(event) =>
@@ -369,10 +369,10 @@ function PriceListModal({
               )}
             </label>
 
-            <label className="space-y-1.5 text-sm text-slate-300">
+            <label className="space-y-1.5 text-sm text-slate-700">
               <span>Durum</span>
               <select
-                className="h-10 w-full rounded-lg border border-[#333a56] bg-[#1e2235] px-3 text-white outline-none focus:border-slate-500"
+                className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-slate-900 outline-none focus:border-slate-400"
                 name="status"
                 onChange={(event) => {
                   const status = PRICE_LIST_STATUSES.find(
@@ -389,10 +389,10 @@ function PriceListModal({
               </select>
             </label>
 
-            <label className="space-y-1.5 text-sm text-slate-300 sm:col-span-2">
+            <label className="space-y-1.5 text-sm text-slate-700 sm:col-span-2">
               <span>Açıklama</span>
               <textarea
-                className="min-h-24 w-full resize-y rounded-lg border border-[#333a56] bg-[#1e2235] px-3 py-2 text-white outline-none transition placeholder:text-slate-500 focus:border-slate-500"
+                className="min-h-24 w-full resize-y rounded-lg border border-slate-200 bg-white px-3 py-2 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-slate-400"
                 name="description"
                 onChange={(event) =>
                   updateField('description', event.target.value)
@@ -404,16 +404,16 @@ function PriceListModal({
 
           </div>
 
-          <div className="flex justify-end gap-3 border-t border-[#333a56] px-6 py-4">
+          <div className="flex justify-end gap-3 border-t border-slate-200 px-6 py-4">
             <button
-              className="rounded-lg border border-[#333a56] bg-[#1e2235] px-4 py-2 text-sm font-medium text-slate-300 transition hover:bg-[#2d3450] hover:text-white"
+              className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
               onClick={onClose}
               type="button"
             >
               İptal
             </button>
             <button
-              className="rounded-lg bg-black px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-800"
+              className="rounded-lg bg-gray-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-gray-800"
               type="submit"
             >
               Kaydet
@@ -507,10 +507,10 @@ export default function PriceListsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#1e2235] p-4 text-slate-200 sm:p-6">
-      <section className="mx-auto max-w-7xl rounded-xl border border-[#333a56] bg-[#252a41] p-4 shadow-xl sm:p-6">
-        <header className="border-b border-[#333a56] pb-5">
-          <h1 className="text-2xl font-bold text-white">Fiyat Listeleri</h1>
+    <div className="min-h-full bg-slate-50 p-4 text-slate-700 sm:p-6">
+      <section className="mx-auto max-w-7xl rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+        <header className="border-b border-slate-200 pb-5">
+          <h1 className="text-2xl font-bold text-slate-800">Fiyat Listeleri</h1>
         </header>
         <div className="my-5 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -522,7 +522,7 @@ export default function PriceListsPage() {
               />
               <input
                 aria-label="Fiyat listelerinde ara"
-                className="h-10 w-full rounded-lg border border-[#333a56] bg-[#1e2235] pl-10 pr-3 text-sm text-white outline-none placeholder:text-slate-500 focus:border-slate-500"
+                className="h-10 w-full rounded-lg border border-slate-200 bg-white pl-10 pr-3 text-sm text-slate-700 outline-none placeholder:text-slate-400 focus:border-slate-400"
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Ara"
                 type="search"
@@ -534,7 +534,7 @@ export default function PriceListsPage() {
               <button
                 aria-expanded={isFilterOpen}
                 aria-haspopup="menu"
-                className="flex h-10 items-center gap-2 rounded-lg border border-[#333a56] bg-[#1e2235] px-4 text-sm font-medium text-slate-200 transition hover:bg-[#2d3450]"
+                className="flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
                 onClick={() => setIsFilterOpen((open) => !open)}
                 type="button"
               >
@@ -548,7 +548,7 @@ export default function PriceListsPage() {
 
               {isFilterOpen && (
                 <div
-                  className="absolute left-0 z-20 mt-2 min-w-48 rounded-lg border border-[#333a56] bg-[#252a41] p-1 shadow-xl"
+                  className="absolute left-0 z-20 mt-2 min-w-48 rounded-lg border border-slate-200 bg-white p-1 shadow-lg"
                   role="menu"
                 >
                   {TYPE_FILTERS.map((type) => (
@@ -556,8 +556,8 @@ export default function PriceListsPage() {
                       aria-checked={typeFilter === type}
                       className={`block w-full rounded-md px-3 py-2 text-left text-sm transition ${
                         typeFilter === type
-                          ? 'bg-[#333a56] text-white'
-                          : 'text-slate-300 hover:bg-[#1e2235] hover:text-white'
+                          ? 'bg-slate-100 text-slate-900'
+                          : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                       }`}
                       key={type}
                       onClick={() => {
@@ -576,7 +576,7 @@ export default function PriceListsPage() {
           </div>
 
           <button
-            className="flex h-10 items-center justify-center gap-2 rounded-lg bg-black px-4 text-sm font-medium text-white transition hover:bg-slate-800"
+            className="flex h-10 items-center justify-center gap-2 rounded-lg bg-gray-900 px-4 text-sm font-medium text-white transition hover:bg-gray-800"
             onClick={openCreateModal}
             type="button"
           >
@@ -588,7 +588,7 @@ export default function PriceListsPage() {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[1050px] border-collapse text-left">
             <thead>
-              <tr className="border-b border-[#333a56] text-xs font-semibold uppercase tracking-wider text-slate-400">
+              <tr className="border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
                 {TABLE_HEADERS.map((header) => (
                   <th className="px-4 py-3" key={header}>
                     {header}
@@ -596,11 +596,11 @@ export default function PriceListsPage() {
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#333a56]">
+            <tbody className="divide-y divide-slate-100">
               {filteredPriceLists.length === 0 ? (
                 <tr>
                   <td
-                    className="px-4 py-12 text-center text-sm text-slate-400"
+                    className="px-4 py-12 text-center text-sm text-slate-500"
                     colSpan={TABLE_HEADERS.length}
                   >
                     {priceLists.length === 0
@@ -611,22 +611,22 @@ export default function PriceListsPage() {
               ) : (
                 filteredPriceLists.map((item) => (
                   <tr
-                    className="text-sm text-slate-300 transition-colors hover:bg-[#2b304b]"
+                    className="text-sm text-slate-600 transition-colors hover:bg-slate-50"
                     key={item.id}
                   >
                     <td className="whitespace-nowrap px-4 py-4">
                       <span
                         className={`rounded-full px-2.5 py-1 text-xs font-medium ${
                           item.status === 'Aktif'
-                            ? 'bg-emerald-500/15 text-emerald-300'
-                            : 'bg-slate-500/20 text-slate-400'
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : 'bg-slate-100 text-slate-500'
                         }`}
                       >
                         {item.status}
                       </span>
                     </td>
                     <td className="whitespace-nowrap px-4 py-4">{item.listType}</td>
-                    <td className="px-4 py-4 font-medium text-white">
+                    <td className="px-4 py-4 font-medium text-slate-900">
                       {item.listName}
                     </td>
                     <td className="px-4 py-4">
@@ -634,7 +634,7 @@ export default function PriceListsPage() {
                         <div className="flex flex-wrap gap-1.5">
                           {item.prices.map((price, index) => (
                             <span
-                              className="whitespace-nowrap rounded-md bg-[#1e2235] px-2 py-1 text-xs text-slate-300"
+                              className="whitespace-nowrap rounded-md bg-slate-100 px-2 py-1 text-xs text-slate-700"
                               key={`${item.id}-${index}`}
                             >
                               {formatPrice(price)}
@@ -652,14 +652,14 @@ export default function PriceListsPage() {
                       {item.endDate || '—'}
                     </td>
                     <td className="px-4 py-4">{item.companyList || '—'}</td>
-                    <td className="max-w-56 px-4 py-4 text-slate-400">
+                    <td className="max-w-56 px-4 py-4 text-slate-500">
                       {item.description || '—'}
                     </td>
                     <td className="whitespace-nowrap px-4 py-4">
                       <div className="flex items-center justify-end gap-2">
                         <button
                           aria-label={`${item.listName} fiyat listesini düzenle`}
-                          className="rounded-md p-2 text-slate-400 transition hover:bg-slate-700/60 hover:text-white"
+                          className="rounded-md p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-900"
                           onClick={() => openEditModal(item)}
                           title="Düzenle"
                           type="button"
@@ -668,7 +668,7 @@ export default function PriceListsPage() {
                         </button>
                         <button
                           aria-label={`${item.listName} fiyat listesini sil`}
-                          className="rounded-md p-2 text-slate-400 transition hover:bg-red-500/15 hover:text-red-300"
+                          className="rounded-md p-2 text-slate-400 transition hover:bg-red-50 hover:text-red-600"
                           onClick={() => deletePriceList(item.id, item.listName)}
                           title="Sil"
                           type="button"
